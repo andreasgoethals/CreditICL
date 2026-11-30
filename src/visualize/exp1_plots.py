@@ -14,6 +14,7 @@ import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
 
+from src.data.dataset_registry import display_name
 from src.utils.target_stats import target_stats
 from src.visualize import style
 
@@ -539,11 +540,12 @@ def plot_boundary_mass_sources(
         raise ValueError("The economic endpoint panel requires raw [0,1] credit targets")
     fig, axes = plt.subplots(1, n, figsize=style.grid_figsize(n, 1, panel_ratio=1.0),
                              squeeze=False, sharex=True, sharey=True)
+    targets = _real_targets("lgd", real)
     real_points = [
         (float((np.asarray(y) <= 1e-4).mean()), float((np.asarray(y) >= 1-1e-4).mean()))
-        for y in _real_targets("lgd", real).values()
+        for y in targets.values()
     ]
-    real_names = [s.split(".", 1)[-1].removeprefix("lgd_") for s in _real_targets("lgd", real)]
+    real_names = [display_name(dataset) for dataset in targets]
     for i, name in enumerate(names):
         ax = axes[0][i]
         colour = style.variant_colour(name, i)

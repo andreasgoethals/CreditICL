@@ -5,155 +5,56 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "crediticl"
 version = "0.1.0"
-description = "Encoding credit-risk domain knowledge into a tabular foundation model's synthetic pretraining prior"
+description = "Controlled experiments on synthetic credit-risk priors and adaptation of tabular foundation models"
 readme = "README.md"
 license = { file = "LICENSE" }
 authors = [{ name = "Andreas Goethals", email = "andreas.goethals@kuleuven.be" }]
+keywords = ["credit risk", "tabular foundation models", "synthetic data", "continued pretraining"]
 requires-python = ">=3.11,<3.13"
 
-# ---------------------------------------------------------------------------
-# Why 3.11-3.12 and not open-ended, and not 3.11 alone.
-#
-# The goal is that the local dev environment and the VSC environment run the
-# SAME minor version, because a prior generator that samples differently on
-# two interpreters is a reproducibility hazard we would not notice.
-#
-# VSC documents exactly three Python modules (verified 2026-08-05):
-#     Python/3.11.3-GCCcore-12.3.0   (2023a toolchain)
-#     Python/3.12.3-GCCcore-13.3.0   (2024a toolchain)
-#     Python/3.13.1-GCCcore-14.2.0   (2025a toolchain)
-#
-# 3.11 is the intended floor (the brief specified it, and 2023a is the
-# best-established toolchain). The ceiling is opened to 3.12 because 3.11 is
-# NOT installed on the Windows dev machine while 3.12 IS, and 3.12.3 exists
-# on VSC — so 3.12 gives local/cluster parity today without installing a new
-# interpreter. 3.13 is excluded: torch wheel coverage there is still newer
-# than we want under a load-bearing prior generator.
-#
-# TabICL's own pyproject targets the 3.10-3.12 range, so we sit inside it.
-# ---------------------------------------------------------------------------
-
 dependencies = [
-    # --- Core numerics -----------------------------------------------------
-    # torch is deliberately loosely pinned: the correct build is
-    # platform-specific (CPU wheel locally, CUDA wheel on VSC matched to the
-    # driver), so it must be installed from the right index BEFORE this
-    # package. See README §Setup and docs/VSC.md. 2.4 is the floor because
-    # TabICLv2's architecture uses scaled_dot_product_attention paths and
-    # torch.compile behaviour that stabilised there.
+    # Install the platform-specific Torch build first. The VSC image uses the CUDA build below.
     "torch>=2.4,<3.0",
     "numpy>=1.26,<3.0",
     "scipy>=1.11,<2.0",
-
-    # scikit-learn is NOT optional and NOT only for baselines: TabICL's prior
-    # uses ExtraTreesRegressor for its predictability filter (see
-    # `should_filter` in TabICL's prior/_dataset.py) and tree-based structural
-    # equations. Reproducing arm A requires it.
-    "scikit-learn>=1.6,<2.0",
-
+    "scikit-learn>=1.6,<2.0",  # Also used by the upstream synthetic-prior filter.
     "pandas>=2.1,<3.0",
-    "pyarrow>=15.0",          # data/raw/pd/0014.algorithmwatch.parquet
-
-    # --- Config, CLI, bookkeeping -----------------------------------------
-    "pyyaml>=6.0",            # config/**/*.yaml, per the template idiom
-    "packaging>=23.0",        # validate installed requirements and optional dependency markers
-    "filelock>=3.11",         # prevent two Exp0 jobs from publishing competing readiness reports
+    "pyarrow>=15.0",
+    "pyyaml>=6.0",
+    "packaging>=23.0",
+    "filelock>=3.11",
     "tqdm>=4.66",
-
-    # --- Plots (figures go to results/, which is gitignored locally) ------
     "matplotlib>=3.8",
-    "catboost==1.2.10",      # Required benchmark; same tested version on Windows and VSC.
-    "tabpfn==9.1.0",        # Required reference and continued-pretraining API.
-
-    # ---------------------------------------------------------------------
-    # THE MODEL. Not optional, and not a reimplementation.
-    #
-    # We train TabICLv2's OWN architecture, from the package that produced the
-    # released checkpoints. That is what makes "same architecture as TabICLv2" a
-    # fact rather than a claim, and it is the only way Exp2 can warm-start: a
-    # checkpoint only loads into the code that saved it.
-    #
-    # Previously this was vendored from NanoTabICL, a 665-line teaching
-    # reimplementation, purely so the repo had a model with no dependency to
-    # install. The cost was that ZERO of its 390 parameter names matched the
-    # checkpoint's 347, which made Exp2 impossible. See docs/AGENTS_MEMORY.md.
-    #
-    # It also brings upstream's training loop and their Muon, so our loop can be
-    # checked against theirs instead of being an independent guess.
-  # NOT the PyPI wheel and NOT the v2.1.1 tag: both omit `_graph_scm.py` and the whole
-  # `graph_lib/` subpackage (29 files), and `graph_scm` is the prior upstream's own
-  # stage-1 script selects. Only the default branch ships them, at the same version
-  # string. `[pretrain]` pulls xgboost, which `tabicl.prior._tree_scm` imports at module
-  # scope — without it the whole `tabicl.prior` package fails to import.
-  "tabicl[pretrain] @ git+https://github.com/soda-inria/tabicl.git@8f1aa2098c894ab91dba15209cf2002ba4be6c6c",
+    "catboost==1.2.10",
+    "tabpfn==9.1.0",
+    # The exact source pin includes the graph prior and architecture used by the released weights.
+    "tabicl[pretrain] @ git+https://github.com/soda-inria/tabicl.git@8f1aa2098c894ab91dba15209cf2002ba4be6c6c",
 ]
 
 [project.optional-dependencies]
-# ---------------------------------------------------------------------------
-# Muon — the optimizer TabICLv2 uses, and credits part of its gain to.
-#
-# Training uses upstream/vendored Muon, not torch.optim.Muon: its grouping and
-# scaling must match TabICLv2. This optional dependency is retained for older
-# development environments; it does not select the training optimizer.
-#
-# Deliberately not reimplemented by us: Muon's correctness turns on details
-# (Newton-Schulz iteration count, the 0.2*sqrt(max(n,m)) Moonlight scaling, cautious
-# weight decay) that are easy to get subtly wrong, and a subtly wrong optimizer would
-# degrade every arm equally and invisibly — the worst failure mode for a controlled
-# comparison.
-muon = [
-    "pytorch-optimizer>=3.1",
-]
-
-# ---------------------------------------------------------------------------
-# Compatibility extra: the same pinned TabICL source is already mandatory above.
-tabicl = [
-    "tabicl @ git+https://github.com/soda-inria/tabicl.git@8f1aa2098c894ab91dba15209cf2002ba4be6c6c",
-]
+# Older development environments request these two extras. The training recipe selects its optimizer.
+muon = ["pytorch-optimizer>=3.1"]
+tabicl = ["tabicl @ git+https://github.com/soda-inria/tabicl.git@8f1aa2098c894ab91dba15209cf2002ba4be6c6c"]
 
 dev = [
     "pytest>=8.0",
     "pytest-cov>=5.0",
     "ruff>=0.6",
-    "ipykernel>=6.29",        # notebooks/
+    "ipykernel>=6.29",
 ]
 
-# ---------------------------------------------------------------------------
-# Baselines for the evaluation pipeline.
-#
-# TabPFN and CatBoost are required above; the exact TabICL source serves both
-# training and released-weight inference. OpenML is needed to prepare the OOD
-# input cache on a connected machine; compute nodes read the cache offline.
-eval = [
-    "tabicl>=2.0",            # released TabICLv2 checkpoints, inference only
-
-    # OUT-OF-DOMAIN benchmarks: OpenML-CC18 (classification, the suite O'Prior used)
-    # and OpenML-CTR23 (regression). Needed ONLY to fetch the datasets, and only on a
-    # login node — compute nodes have no internet. `src/eval/ood.py` reads a local
-    # cache and never imports openml, so scoring works without this installed.
-    "openml>=0.14",
-]
-
-# Experiment tracking, opt-in: VSC compute nodes have no outbound internet by
-# default, so wandb must be able to run in offline mode or not at all.
-track = [
-    "wandb>=0.17",
-]
+# OpenML prepares the out-of-domain cache on a connected machine. Compute nodes read it offline.
+eval = ["tabicl>=2.0", "openml>=0.14"]
+track = ["wandb>=0.17"]
 
 [project.urls]
 Repository = "https://github.com/andreasgoethals/CreditICL"
+Issues = "https://github.com/andreasgoethals/CreditICL/issues"
 
-# VSC's CUDA build, confirmed in the 12-10-2026 installation transcript.
-# Local Windows tests use their own torch build; do not copy a Windows freeze to Linux.
 [tool.crediticl.vsc]
 torch-version = "2.11.0+cu128"
 torch-index = "https://download.pytorch.org/whl/cu128"
 
-# ---------------------------------------------------------------------------
-# Packaging: src/ is a flat package root matching the faculty template
-# (src/prior, src/train, src/eval, ...) rather than a src/crediticl/ layout,
-# because the template's scripts import `from src.data...`.
-# ---------------------------------------------------------------------------
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["src*"]
@@ -175,18 +76,9 @@ extend-exclude = [
     # site-packages. Both spellings listed to cover the rename.
     ".CreditICL",
     "CreditICL",
-    # GENERATED, not written: python -m src.utils.vendor_model extracts this verbatim from
-    # the pinned library dump. Formatting it would be undone on the next
-    # extraction, and any real change would make our arms incomparable to the
-    # reference architecture.
+    # Keep generated/vendored source and the historical template example intact.
     "src/models/nanotabiclv2.py",
-    # VENDORED VERBATIM from the pinned TabICL dump by src/utils/vendor_muon logic in
-    # src/train/_muon_vendored.py. Reformatting it would be undone on re-extraction, and a
-    # real change would make our optimizer differ from the one that trained the released
-    # checkpoints — which is the entire reason it is vendored rather than reimplemented.
     "src/train/_muon_vendored.py",
-    # The faculty template's own sample script. Left exactly as shipped so the
-    # template stays a usable reference; its ASCII-art docstring trips W605.
     "docs/templates/example_script.py",
     # Original per-dataset recipes came from TabPFNCredit. Avoid wholesale
     # reformatting; CreditICL corrections are explicit and tested separately.

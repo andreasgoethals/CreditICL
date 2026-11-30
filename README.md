@@ -1,49 +1,71 @@
 # CreditICL
 
-**How does a credit-targeted synthetic prior affect tabular foundation models?**
-CreditICL studies this through controlled pretraining, continued pretraining and constrained
-adaptation. It uses TabICLv2 and TabPFN-3 on 14 binary credit benchmarks associated with
-probability of default (PD), seven bounded regression benchmarks associated with loss given
-default (LGD), and 25 out-of-domain (OOD) datasets per task.
+CreditICL asks whether training on synthetic credit-risk tables improves predictions on real credit
+datasets, and how much performance the models retain on other tasks. It studies probability of
+default (PD, binary classification) and loss given default (LGD, bounded regression) with two
+tabular foundation models, TabICLv2 and TabPFN-3.
 
-The intervention is a complete prior package: targets, feature exposure, encoding and filtering.
-The study measures its effect at fixed budgets; it does not isolate every credit mechanism or
-claim that existing priors cannot represent imbalance or endpoint mass. Dataset semantics,
-historical benchmark exposure and the absence of temporal validation limit deployment claims.
-
-Research software by Andreas Goethals, KU Leuven. [Cite the software](CITATION.cff).
-
-## Start here
-
-- [Experiments and comparisons](#experiments) and [training configurations](config/).
-- [Local setup](#local-setup) and [notebook guide](notebooks/README.md).
-- [Results by experiment](<output CreditICL/All_Results.md>) and [figure captions](<output CreditICL/CAPTIONS.md>).
+Read the [executed notebooks](notebooks/README.md), [numerical results](<output CreditICL/All_Results.md>)
+or [figure captions](<output CreditICL/CAPTIONS.md>). Research software by Andreas Goethals, KU Leuven.
 
 ## Experiments
 
-| Experiment | Question and design | Training runs across PD and LGD |
+| Experiment | Comparison | Training runs |
 |---|---|---:|
-| **0: validation** | CPU tests, data/configuration checks, CUDA correctness, full-table probes and recovery tests | Diagnostic jobs |
-| **1: prior usefulness** | Scratch TabICL; four mixtures and five component removals, three seeds, 12,500 updates | **54** |
-| **2: continued pretraining** | Two released backbones × four mixtures × two fixed learning rates × two seeds, 1,500 updates | **64** |
-| **3: adaptation constraints** | Fixed 50% mixture; six no-decay, L2-SP, DiagScale and Q/V LoRA recipes, two backbones and two seeds, 1,500 updates | **48 new + 16 reused Exp2 baselines** |
+| **1 · The synthetic prior** | Train TabICL from scratch on four credit mixtures. At the 50% mixture, remove five individual components in turn. Each condition uses three seeds and 12,500 updates per task. | 54 |
+| **2 · Continued pretraining** | Start from each released backbone. Cross four credit mixtures with two fixed learning rates and two seeds. Each run takes 1,500 updates. | 64 |
+| **3 · Constrained adaptation** | At 50% credit, compare full-model updates without decay, L2-SP, two DiagScale recipes and two Q/V LoRA recipes. Compare them with both full-update rates from Experiment 2. | 48 new + 16 reused |
 
-Mixtures contain 0%, 25%, 50% or 100% credit tasks in expectation. The remainder uses the public
-TabICL prior, including for TabPFN-3: it does **not** reconstruct TabPFN's private prior. Released
-weights are a separate reference from the 0% continued-pretraining control.
+Experiment 0 checks the CPU and GPU implementations, full-table evaluation and checkpoint
+recovery before a campaign. By 30 November 2026 all 166 research training runs and all
+Experiment 1 and 2 benchmarks had finished. Experiment 2 covers all 320 trained-checkpoint
+evaluations. Experiment 3 has 82 of 240 new evaluations, including 41 of 48 final checkpoints.
 
-Exp2/3 retain checkpoints at 125, 250, 500, 1,000 and 1,500 updates. All are benchmarked; the final
-checkpoint is the primary endpoint. Both fixed rates and all recipes are reported, without a
-learning-rate pilot or best-on-test selection. Comparisons retain all prediction-time-eligible
-features and fitted rows, with five common folds. PD threshold tuning uses an inner training split.
-Native OOD performance is reported alongside credit performance.
+The mixtures draw 0%, 25%, 50% or 100% of synthetic tasks from the credit generator in
+expectation. The remaining tasks come from the public TabICL prior, also when continuing TabPFN-3.
+Comparing each mixture with **0% continuation** measures the effect of replacing generic tasks
+with credit tasks at the same update budget. Comparing it with **released weights** measures
+the total effect of further training.
+The credit package changes task format, feature exposure and filtering together. [Training configurations](config/)
 
-**Campaign snapshot, 17 November 2026.** All 166 training runs have finished. Experiment 1 has all 158 benchmark receipts, including eight shared references. GPU Experiment 0 passed on the corrected TabPFN-3 LGD implementation. Mindwell accepted the remaining 80 Experiment 2 and 240 Experiment 3 checkpoint benchmarks. The results notebooks distinguish scored checkpoints from completed training.
+At update 1,500, replacing the generic prior entirely with credit tasks changed mean PD ROC-AUC
+by +0.0030 for TabICLv2 and −0.0007 for TabPFN-3. Mean LGD R² changed by −0.0010 and
+−0.0321, respectively. These descriptive differences give each credit dataset equal weight
+and average both fixed rates and both paired seeds. The result notebooks show how the effects
+vary across datasets, rates and checkpoints. [Experiment 2 notebooks](<notebooks/2. Experiment 2/>)
+
+## Evaluation
+
+The benchmark covers 14 PD tables, seven LGD tables and 25 out-of-domain datasets per task.
+Models use the same five folds, all fitted rows and all prediction-time-eligible features.
+PD decision thresholds are tuned inside the training fold. The primary credit comparisons use
+ROC-AUC for PD and R² for LGD. Alongside them, the notebooks report probability or distributional
+scores, per-dataset variation and performance outside credit.
+
+Experiments 2 and 3 compare the final checkpoint at update 1,500 and follow the trajectory
+through updates 125, 250, 500 and 1,000. Both fixed learning rates and both seeds are retained.
+Earlier exposure to these benchmarks, related source populations and the absence of temporal
+validation limit conclusions about future borrowers. [Notebook guide](notebooks/README.md)
+
+### Data access
+
+All 14 PD datasets and two LGD datasets are public. Five restricted LGD datasets appear as
+`PropLGD1`–`PropLGD5` and require the institution's private configuration. Dataset licences and
+access terms apply. The Git repository holds the code and analysis reports. A full benchmark also
+requires the licensed inputs and model weights.
+
+| Public PD dataset | Source file | Expected path under `data/raw/pd/` |
+|---|---|---|
+| PD13 · Bank Loan Status Dataset | `credit_train.csv` · 100,000 rows | `0009.bank_status.csv` |
+| PD14 · Loan Default Prediction, Imperial College London | `train_v2.csv` · 105,471 rows | `0011.loan_default.csv` |
+
+PD14 defines a positive event as positive recorded loss. [PD13 source](https://www.kaggle.com/datasets/zaurbegiev/my-dataset) · [PD14 competition](https://www.kaggle.com/competitions/loan-default-prediction)
 
 ## Local setup
 
-Use **Python 3.12** for the established local/VSC pairing; supported versions are 3.11–3.12.
-Existing environments need no routine upgrade. For a new Windows checkout, run in PowerShell:
+The project supports Python 3.11–3.12. Python 3.12 matches the development and cluster
+environment used for the study. In Windows PowerShell, run each command after the preceding
+one succeeds.
 
 ~~~powershell
 git clone --recurse-submodules https://github.com/andreasgoethals/CreditICL.git
@@ -54,17 +76,7 @@ python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
 python -m pip install -e ".[dev,eval]"
 ~~~
 
-Run each step only after the preceding one succeeds. PowerShell 5.1 does not support `&&`.
-The CPU environment is for development and analysis; model inference and training run on VSC.
-Datasets are not distributed with the repository: a fresh clone is not a complete benchmark
-installation. Do not download weights merely to execute analysis notebooks.
-
-Seven restricted credit datasets appear only under the aliases `PropPD1`–`PropPD2` and
-`PropLGD1`–`PropLGD5`. Public benchmarks keep their names. The full benchmark requires the
-institution's local dataset configuration. Published exploration figures show source dimensions,
-column diagnostics and feature eligibility details only for public datasets.
-
-The Slurm shell tests need Bash. If Git for Windows is installed but Bash is absent from PATH:
+The Slurm shell tests use Bash. If needed, expose the copy installed with Git for Windows.
 
 ~~~powershell
 $creditIclGitRoot = Split-Path (Split-Path (Get-Command git).Source -Parent) -Parent
@@ -72,60 +84,31 @@ $creditIclBashBin = Join-Path $creditIclGitRoot "bin"
 if (Test-Path (Join-Path $creditIclBashBin "bash.exe")) { $env:Path = "$creditIclBashBin;$env:Path" }
 ~~~
 
-Then run the tests:
+Run the local checks and regenerate the reports from the available analysis files.
 
 ~~~powershell
 $env:PYTHONUTF8 = '1'
 $env:PYTHONIOENCODING = 'utf-8'
 python -m pytest -q
-~~~
-
-VS Code uses `.CreditICL/Scripts/python.exe`. Local tests do not replace VSC Experiment 0.
-
-## Analyse results
-
-Saved notebooks include figures and section-order printed summaries. To regenerate them from
-available analysis files:
-
-~~~powershell
 $env:CREDITICL_DRAW_WORKERS = '1'
 python -m src.utils.run_notebooks
 ~~~
 
-Prior notebooks generate seeded CPU diagnostics; results notebooks read scores, logs, resolved
-configurations and receipts. Missing results are identified rather than fabricated. See the
-[notebook guide](notebooks/README.md) for the storyline and input requirements.
+The notebook runner saves the executed cells, inline figures, PDF exports and captions.
+Model weights stay on the cluster. The analysis reports use the collected scores and logs,
+and the general notebooks use local inputs and seeded synthetic draws. [Output layout](<output CreditICL/README.md>)
 
-The analysis notebooks use compact records. See the [output guide](<output CreditICL/README.md>)
-for their layout and the saved reports.
+## Code and references
 
-## Repository layout
+The [experiment configs](config/) and [design resolver](src/experiments/design.py) define the grid.
+[Data preparation](src/data/), [synthetic generation](src/prior/), [training](src/train/) and
+[evaluation](src/eval/) implement the comparisons. The [TFM](tfm-library/) and [VSC](vsc-library/)
+submodules pin the reference material. Record the Git revision, runtime and resolved configuration
+when reproducing a result.
 
-| Path | Role |
-|---|---|
-| `config/Exp*.yaml` | Experiment recipes and sweeps |
-| `scripts/` and `scripts/slurm/` | Direct experiment entry points and cluster launchers |
-| `src/data/`, `src/prior/`, `src/train/`, `src/eval/` | Data, generation, training and evaluation |
-| `src/experiments/`, `src/validation/`, `src/utils/` | Fixed designs, validation and maintenance |
-| `src/visualize/`, `notebooks/` | Shared plotting logic and thin reports |
-| `output CreditICL/` | Generated records and selected committed notebook exports |
-| `data/`, `checkpoints/` | Licensed inputs and model assets, outside Git |
-| `tfm-library/`, `vsc-library/` | Pinned, read-only literature and infrastructure references |
-
-The flat config names, numbered notebook chapters and `figures/<notebook>` exports are deliberate
-retained deviations from the template's experiment-first layout. Their established paths preserve
-results and run identities. Inspect pins with `git submodule status`; cite repository dumps by
-symbol name rather than unstable line numbers.
-
-## Citation and licences
-
-Use [CITATION.cff](CITATION.cff) for the software and record the exact commit, resolved recipe,
-runtime and reference-library pins used in an analysis. No paper DOI or release date is asserted.
-Cite the relevant TabICLv2, TabPFN-3 and methodological sources separately.
-
-Original project code is MIT licensed; [LICENSE](LICENSE) distinguishes third-party code,
-datasets and model weights. Their upstream terms continue to apply. TabPFN-3 weights and adapted
-derivatives use the [upstream TabPFN-3 licence](https://huggingface.co/Prior-Labs/tabpfn_3/blob/main/LICENSE).
+Cite CreditICL as software and cite the model reports for the backbones used.
+The MIT licence covers the original project code. Third-party code, datasets and model weights
+retain their own terms. [Software citation](CITATION.cff) · [TabICLv2](https://arxiv.org/abs/2602.11139) · [TabPFN-3](https://arxiv.org/abs/2605.13986) · [Project licence](LICENSE) · [TabPFN-3 model licence](https://huggingface.co/Prior-Labs/tabpfn_3/blob/main/LICENSE)
 
 ## Based on the repository template
 

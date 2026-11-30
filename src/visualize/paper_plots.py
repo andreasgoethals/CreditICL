@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.lines import Line2D
-from matplotlib.ticker import MaxNLocator, PercentFormatter
+from matplotlib.ticker import FuncFormatter, MaxNLocator, PercentFormatter
 
 from src.data.dataset_registry import display_name
 from src.eval import analysis
@@ -258,8 +258,8 @@ def paired_scores(track, exp="exp1", *, domain="credit", ablations=False,
             ax.scatter([row.mean_difference], [i], color=color, s=style.EFFECT_POINT, zorder=4)
             seeds = seed_differences(frame, row.configuration, row.control, metric)
             seed_ids.update(seed for seed, _ in seeds)
-            offsets = np.linspace(-.23, .23, len(seeds)+1)[:len(seeds)]
-            for offset, (seed, value) in zip(offsets, seeds):
+            for j, (seed, value) in enumerate(seeds):
+                offset = (1 if j % 2 else -1) * (.17 + .18 * (j // 2))
                 ax.scatter(value, i+offset, color=style.MUTED, marker=style.SEED_MARKERS[seed % 3],
                            s=style.SEED_POINT, alpha=.75, zorder=3)
         ax.axvline(0, color=style.REFERENCE, linestyle=":")
@@ -294,6 +294,8 @@ def retention_frontier(track, exp="exp1", *, reference=False, subset="all"):
     joined = x.merge(y, on=["configuration", "control"], suffixes=("_credit", "_ood"), validate="one_to_one")
     if joined.empty:
         return campaign.availability("No matched mixture/backbone occurs in both final domains.")
+    wide_ood_range = (track == "lgd" and exp == "exp2" and
+                      joined[["mean_difference_ood", "ci_low_ood", "ci_high_ood"]].abs().max().max() > 1.)
     style.apply()
     groups = ("tabicl", "tabpfn3") if exp == "exp2" else ("all",)
     fractions = set()
@@ -333,8 +335,13 @@ def retention_frontier(track, exp="exp1", *, reference=False, subset="all"):
             title += f"\nPeak LRs: {high:g} / {low:g}"
         ax.set(xlabel=f"Credit Δ {style.metric_label(metric)}\nHigher is better on both axes", title=title)
         ax.xaxis.set_major_locator(MaxNLocator(nbins=4))
-        ax.yaxis.set_major_locator(MaxNLocator(nbins=4))
-    axes[0, 0].set_ylabel(f"Native OOD Δ {style.metric_label(metric)}")
+        if wide_ood_range:
+            ax.set_yscale("symlog", linthresh=.001)
+            ax.yaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:g}"))
+        else:
+            ax.yaxis.set_major_locator(MaxNLocator(nbins=4))
+    ylabel = f"Native OOD Δ {style.metric_label(metric)}"
+    axes[0, 0].set_ylabel(ylabel + ("\nSymlog, linear within ±0.001" if wide_ood_range else ""))
     fig.suptitle("Versus released weights" if reference else "Versus equally trained 0% control",
                  fontsize=style.PANEL_TEXT)
     if exp == "exp2":
@@ -353,12 +360,11 @@ def distributional_scorecard(exp="exp1"):
 
 
 def dataset_effects(track, exp="exp1", *, backbone=None):
-    """Every designated-holdout dataset, same matched control as the headline."""
+    """Dataset-level contrasts with one symmetric scale per experiment and track."""
     frame = final_credit(track, exp)
     if frame is None:
         return campaign.availability("Complete final benchmark cells are required for per-dataset effects.")
     metric = "roc_auc" if track == "pd" else "r2"
-    frame = _backbone(frame, backbone)
     contrasts = _table(frame, metric, track)
     contrasts = contrasts.set_index("configuration").loc[sorted(contrasts.configuration, key=_order)].reset_index()
     part = frame.assign(identity=identities(frame))
@@ -367,15 +373,29 @@ def dataset_effects(track, exp="exp1", *, backbone=None):
     scores = scores.groupby(level=[0, 2]).mean().unstack("dataset")
     values = np.column_stack([(scores.loc[r.configuration]-scores.loc[r.control]).to_numpy()
                               for r in contrasts.itertuples()])
+    limit = max(float(np.abs(values).max()), 1e-6)
+    if backbone is not None:
+        selected = contrasts.configuration.str.contains("tabpfn3").eq(backbone == "tabpfn3")
+        contrasts = contrasts.loc[selected]
+        values = values[:, selected.to_numpy()]
     style.apply()
     fig, ax = plt.subplots(figsize=style.row_figsize(len(scores.columns), per_row=.4, base=1.6))
-    limit = max(float(np.abs(values).max()), 1e-6)
     image = ax.imshow(values, cmap=style.CMAP_DIV, vmin=-limit, vmax=limit, aspect="auto")
+    if backbone is not None:
+        model = "TabPFN-3" if backbone == "tabpfn3" else "TabICLv2"
+        ax.set_title(f"{model} · {track.upper()} credit datasets", loc="left")
     ax.set_yticks(range(len(scores.columns)), [display_name(s) for s in scores.columns])
-    ax.set_xticks(range(len(contrasts)), [_compact_label(c, backbone).replace(" · ", "\n") for c in contrasts.configuration])
+    labels = [_compact_label(c, backbone).replace(" · ", "\n") for c in contrasts.configuration]
+    if track == "pd" and exp == "exp2":
+        labels = [label.replace(" % credit", "%") for label in labels]
+        ax.set_xlabel("Credit-task share")
+    ax.set_xticks(range(len(labels)), labels)
     ax.tick_params(axis="x", labelsize=style.PANEL_TEXT)
+    decimals = 4 if exp == "exp2" else 3
     for (i, j), value in np.ndenumerate(values):
-        ax.text(j, i, f"{value:+.4f}" if exp == "exp2" else f"{value:+.3f}", ha="center", va="center", fontsize=style.PANEL_TEXT,
+        rounded = f"{value:+.{decimals}f}"
+        annotation = "0" if float(rounded) == 0 else rounded
+        ax.text(j, i, annotation, ha="center", va="center", fontsize=style.PANEL_TEXT,
                 color=style.LIGHT_INK if abs(value) > .6*limit else style.INK)
     ax.grid(False)
     fig.colorbar(image, ax=ax, label=f"Δ {style.metric_label(metric)} vs matched 0% control")
@@ -425,7 +445,7 @@ def endpoint_mass(exp="exp1", *, backbone=None):
                                               f"pred_mass_at_{endpoint}": "max"})
         style.place_labels(ax, named.iloc[:, 0], named.iloc[:, 1],
                            [display_name(s) for s in named.index],
-                           fontsize=style.PANEL_TEXT, pad_points=7)
+                           fontsize=style.PANEL_TEXT, pad_points=7, background=True)
     axes[0].set_ylabel("Average predicted mass")
     style.legend_below(fig, ncol=3)
     return fig

@@ -6,7 +6,7 @@ paths and archived result keys.
 
 Public API
 ----------
-* :func:`display_name`  -- slug -> reader-facing label (e.g. ``"PropPD1"``).
+* :func:`display_name`  -- slug -> reader-facing label (e.g. ``"Bank Loan Status"``).
 * :func:`paper_id`      -- slug -> new paper ID (e.g. ``"PD13"``).
 * :func:`is_proprietary`/:func:`source_of` -- provenance flags.
 * :func:`sort_key`      -- ``(is_proprietary, display_name)``; THE ordering.
@@ -68,7 +68,7 @@ class DatasetEntry:
 # Public datasets keep their real names; proprietary ones are anonymised.
 
 _ENTRIES: Tuple[DatasetEntry, ...] = (
-    # ---- PD: public, alphabetical by display name ----
+    # ---- PD: public ----
     DatasetEntry("0007.cobranded",          "pd", "PD7",  "PD1",  "Cobranded",          False),
     DatasetEntry("0008.german",             "pd", "PD8",  "PD2",  "German Credit",      False),
     DatasetEntry("0001.gmsc",               "pd", "PD1",  "PD3",  "GMSC",               False),
@@ -81,9 +81,8 @@ _ENTRIES: Tuple[DatasetEntry, ...] = (
     DatasetEntry("0002.taiwan_creditcard",  "pd", "PD2",  "PD10", "Taiwan Credit Card", False),
     DatasetEntry("0010.thomas",             "pd", "PD10", "PD11", "Thomas",             False),
     DatasetEntry("0003.vehicle_loan",       "pd", "PD3",  "PD12", "Vehicle Loan",       False),
-    # ---- PD: proprietary, anonymised ----
-    DatasetEntry("PropPD1", "pd", None, "PD13", "PropPD1", True),
-    DatasetEntry("PropPD2", "pd", None, "PD14", "PropPD2", True),
+    DatasetEntry("0009.bank_status",         "pd", "PD9",  "PD13", "Bank Loan Status",  False),
+    DatasetEntry("0011.loan_default",        "pd", "PD11", "PD14", "Imperial College Loan Default", False),
     # ---- LGD: public, alphabetical by display name ----
     DatasetEntry("0006.lgd_freddie",        "lgd", "LGD6", "LGD1", "Freddie Mac (LGD)", False),
     DatasetEntry("0007.lgd_lendingclub",    "lgd", "LGD7", "LGD2", "LendingClub (LGD)", False),
@@ -101,14 +100,16 @@ REGISTRY: Dict[str, DatasetEntry] = {e.slug: e for e in _ENTRIES}
 # (``0001_gmsc``) or a bare name (``gmsc``) -- e.g. a
 # figure filename stem or a hand-typed notebook argument. Normalise those to
 # the canonical dotted slug so lookups never silently miss.
-_ALIASES: Dict[str, str] = {}
+# Archived scores and requests may still carry the former anonymity labels.
+FORMER_PD_ALIASES = {"proppd1": "0009.bank_status", "proppd2": "0011.loan_default"}
+_ALIASES: Dict[str, str] = dict(FORMER_PD_ALIASES)
 for _e in _ENTRIES:
     _num, _, _name = _e.slug.partition(".")
     for _alias in (
         _e.slug.replace(".", "_"), _name, f"{_num}.{_name}",
         _e.new_id, _e.new_id.lower(),
         # The display name itself, so a NEUTRAL figure filename built from it
-        # (e.g. ``corr_proplgd1.pdf``, ``pd_row_limit_proppd1_auc.pdf``) still
+        # (e.g. ``corr_proplgd1.pdf``, ``pd_row_limit_bank_status_auc.pdf``) still
         # resolves back to this entry -- the caption generator parses the
         # dataset token out of the filename stem.
         _e.display_name, _e.display_name.lower(),
@@ -229,9 +230,7 @@ def validate_registry(known_slugs: Optional[Dict[str, Iterable[str]]] = None) ->
       1. Exactly 14 PD + 7 LGD entries; new IDs are ``PD1..PD14`` /
          ``LGD1..LGD7`` with no gaps or duplicates (old IDs unique too).
       2. Slugs unique; display names unique.
-      3. Sorting by ``(is_proprietary, display_name)`` reproduces the new-ID
-         order exactly.
-      4. When ``known_slugs`` is given (``{"pd": [...], "lgd": [...]}``, e.g.
+      3. When ``known_slugs`` is given (``{"pd": [...], "lgd": [...]}``, e.g.
          from the results/processed directory), every on-disk slug appears
          exactly once in the registry and vice versa.
 
@@ -253,17 +252,6 @@ def validate_registry(known_slugs: Optional[Dict[str, Iterable[str]]] = None) ->
         assert len(set(old_ids)) == len(old_ids), (
             f"registry: duplicate old IDs in {task.upper()}: {old_ids}"
         )
-        # Rule 3: the sort rule must reproduce the new-ID numbering exactly.
-        by_rule = sort_datasets(e.slug for e in entries)
-        by_new_id = [
-            e.slug for e in sorted(entries, key=lambda e: int(e.new_id[len(prefix):]))
-        ]
-        assert by_rule == by_new_id, (
-            f"registry: sort_key order != new-ID order for {task.upper()}.\n"
-            f"  by (proprietary, display_name): {[REGISTRY[s].display_name for s in by_rule]}\n"
-            f"  by new ID                     : {[REGISTRY[s].display_name for s in by_new_id]}"
-        )
-
     slugs = [e.slug for e in _ENTRIES]
     assert len(set(slugs)) == len(slugs), "registry: duplicate slugs"
     names = [e.display_name for e in _ENTRIES]

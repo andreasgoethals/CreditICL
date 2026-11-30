@@ -110,6 +110,21 @@ def test_effect_colours_use_the_shared_mixture_mapping(monkeypatch, final_tables
     assert fig.axes[0].yaxis_inverted()
 
 
+def test_dataset_heatmaps_keep_near_zero_neutral_and_share_backbone_scale(monkeypatch):
+    cells = []
+    for model, effect in (("tabicl", -.00001), ("tabpfn3", -.8)):
+        prefix = f"exp2_pd__{model}__lr_index=0__prior-credit_fraction="
+        cells.extend(_cells(prefix+"0", .9, seeds=(0, 1)))
+        cells.extend(_cells(prefix+"1", .9+effect, seeds=(0, 1)))
+    monkeypatch.setattr(paper, "final_credit", lambda *args: pd.DataFrame(cells))
+    plots = [paper.dataset_effects("pd", "exp2", backbone=m).axes[0]
+             for m in ("tabicl", "tabpfn3")]
+    for ax in plots:
+        assert ax.images[0].get_clim() == pytest.approx((-.8, .8))
+    assert {t.get_text() for t in plots[0].texts} == {"0"}
+    assert {t.get_text() for t in plots[1].texts} == {"-0.8000"}
+
+
 def test_binary_table_counts_tasks_not_rows_and_rejects_multiclass():
     a = SimpleNamespace(y=torch.tensor([0, 0, 0, 1]))
     b = SimpleNamespace(y=torch.tensor([0, 1]))

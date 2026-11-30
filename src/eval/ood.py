@@ -111,12 +111,12 @@ CREDIT_PATTERNS = [
 
 def our_dataset_names() -> frozenset[str]:
     """Collect registered, installed and site-specific credit identifiers."""
-    from src.data.dataset_registry import REGISTRY
+    from src.data.dataset_registry import FORMER_PD_ALIASES, REGISTRY
     from src.data.discovery import list_datasets
     from src.data.private_data import site
 
     configured = site()
-    keys = set(REGISTRY)
+    keys = set(REGISTRY) | FORMER_PD_ALIASES.keys()
     if configured is not None:
         keys.update(configured.LEGACY_SLUGS.values())
     for task in ("lgd", "pd"):

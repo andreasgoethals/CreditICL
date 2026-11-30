@@ -1,0 +1,38 @@
+[
+  {
+    "index": 1,
+    "stem": "01_final_pd_tabicl",
+    "name": "final_pd_tabicl",
+    "caption": "Final credit and native-OOD differences paired by seed and dataset. Top: each recipe minus primary-rate full CPT, except L2-SP minus no-decay to isolate anchoring. Bottom: each recipe minus lower-rate full CPT; large markers show means, small gray markers show the two paired seed effects, and intervals are descriptive nominal 95% paired-dataset bootstrap intervals."
+  },
+  {
+    "index": 2,
+    "stem": "02_final_lgd_tabicl",
+    "name": "final_lgd_tabicl",
+    "caption": "Final credit and native-OOD differences paired by seed and dataset. Top: each recipe minus primary-rate full CPT, except L2-SP minus no-decay to isolate anchoring. Bottom: each recipe minus lower-rate full CPT; large markers show means, small gray markers show the two paired seed effects, and intervals are descriptive nominal 95% paired-dataset bootstrap intervals."
+  },
+  {
+    "index": 3,
+    "stem": "03_final_lgd_tabpfn3",
+    "name": "final_lgd_tabpfn3",
+    "caption": "Final credit and native-OOD differences paired by seed and dataset. Top: each recipe minus primary-rate full CPT, except L2-SP minus no-decay to isolate anchoring. Bottom: each recipe minus lower-rate full CPT; large markers show means, small gray markers show the two paired seed effects, and intervals are descriptive nominal 95% paired-dataset bootstrap intervals."
+  },
+  {
+    "index": 4,
+    "stem": "04_trajectory_pd_tabicl",
+    "name": "trajectory_pd_tabicl",
+    "caption": "Full-table five-fold ROC-AUC against optimizer updates 125, 250, 500, 1,000, 1,500 for six recipes and both reused full-CPT rates, separated into full-update, DiagScale and LoRA panels, on the credit benchmark and native OOD. Points average the 2 registered training seeds; shading spans their dataset-mean scores; vertical bars give that range at isolated checkpoints. Missing checkpoints are not connected; the final update is the primary endpoint."
+  },
+  {
+    "index": 5,
+    "stem": "05_trajectory_lgd_tabicl",
+    "name": "trajectory_lgd_tabicl",
+    "caption": "Full-table five-fold R\u00b2 against optimizer updates 125, 250, 500, 1,000, 1,500 for six recipes and both reused full-CPT rates, separated into full-update, DiagScale and LoRA panels, on the credit benchmark and native OOD. Points average the 2 registered training seeds; shading spans their dataset-mean scores; vertical bars give that range at isolated checkpoints. Missing checkpoints are not connected; the final update is the primary endpoint."
+  },
+  {
+    "index": 6,
+    "stem": "06_trajectory_lgd_tabpfn3",
+    "name": "trajectory_lgd_tabpfn3",
+    "caption": "Full-table five-fold R\u00b2 against optimizer updates 125, 250, 500, 1,000, 1,500 for six recipes and both reused full-CPT rates, separated into full-update, DiagScale and LoRA panels, on the credit benchmark and native OOD. Points average the 2 registered training seeds; shading spans their dataset-mean scores; vertical bars give that range at isolated checkpoints. Missing checkpoints are not connected; the final update is the primary endpoint."
+  }
+]

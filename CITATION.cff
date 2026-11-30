@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: >-
-  If you use CreditICL, cite this software and record the exact Git commit used.
-  Cite the underlying models and methodological papers separately.
+  Please cite CreditICL as research software, record the Git commit used for
+  your analysis, and cite the model reports for the backbones you used.
 type: software
 title: "CreditICL: Credit-targeted synthetic priors for tabular foundation models"
 authors:
@@ -10,17 +10,35 @@ authors:
     affiliation: KU Leuven
     email: andreas.goethals@kuleuven.be
 repository-code: https://github.com/andreasgoethals/CreditICL
-url: https://github.com/andreasgoethals/CreditICL
 license: MIT
 abstract: >-
-  Research software for controlled synthetic-prior pretraining, continued
-  pretraining and constrained adaptation of tabular foundation models for
-  credit-risk benchmarks, with credit and out-of-domain evaluation. The MIT
-  licence covers original project code; third-party code, data and model weights
-  retain their own terms.
+  CreditICL evaluates how a credit-targeted distribution of synthetic training
+  tables affects default prediction, loss severity and performance outside
+  credit. It compares training from scratch, continued pretraining of released
+  TabICLv2 and TabPFN-3 models, and constrained adaptation at a fixed mixture.
 keywords:
   - tabular foundation models
   - credit risk
   - synthetic priors
   - continued pretraining
-  - out-of-domain retention
+  - out-of-domain evaluation
+references:
+  - type: conference-paper
+    title: "TabICLv2: A better, faster, scalable, and open tabular foundation model"
+    authors:
+      - family-names: Qu
+        given-names: Jingang
+      - family-names: Holzmüller
+        given-names: David
+      - family-names: Varoquaux
+        given-names: Gaël
+      - family-names: Le Morvan
+        given-names: Marine
+    year: 2026
+    url: https://arxiv.org/abs/2602.11139v2
+  - type: report
+    title: "TabPFN-3: Technical Report"
+    authors:
+      - name: Prior Labs Team
+    year: 2026
+    url: https://arxiv.org/abs/2605.13986v3

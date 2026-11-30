@@ -59,6 +59,7 @@ from src.utils.logging_setup import get_logger
 from src.utils.paths import find_processed_dir, find_raw_file, processed_write_dir
 
 CACHE_VERSION = 8  # safe large magnitudes, numeric percentages, sentinels and borrower groups
+PUBLIC_GROUPS = {"0009.bank_status": ("Customer ID", None)}
 
 #: The categorical copy of a column a recipe lists as numeric AND categorical (TabPFNCredit feeds
 #: both: `N = X[num_cols]`, `C = X[cat_cols]`). The parquet needs unique names.
@@ -233,8 +234,8 @@ def preprocess_one(task: str, dataset: str, *, force: bool = False) -> Path:
         # its numeric copy under its own name and gets this one beside it.
         tidy[f"{c}{CATEGORICAL_COPY}" if c in doubled else c] = stored_category(df[c])
     tidy[TARGET_COLUMN] = y
-    group_source, fallback_column = (site(required=True).GROUPS.get(dataset, (None, None))
-                                     if is_proprietary(dataset) else (None, None))
+    groups = site(required=True).GROUPS if is_proprietary(dataset) else PUBLIC_GROUPS
+    group_source, fallback_column = groups.get(dataset, (None, None))
     if group_source:
         from src.data.dataset_preprocessing import _load_dataset_file
         raw = _load_dataset_file(raw_path.with_suffix(""))
@@ -387,10 +388,7 @@ def ensure_processed(
     """
     log = get_logger()
     if isinstance(datasets, str):
-        # A bare slug is iterable, so without this it would be walked character by
-        # character: `ensure_processed("pd", "PropPD2")` quietly tried to
-        # Treat a single identifier as one request.
-        # 17 failures for one request. Accept the singular form instead.
+        # Treat a single dataset slug as one request.
         datasets = [datasets]
     datasets = datasets if datasets is not None else list_datasets(task)
     out: dict[str, Path | None] = {}

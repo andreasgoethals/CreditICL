@@ -2,6 +2,7 @@
 # A shell's EXIT status alone is not evidence that validation completed: a
 # signal can arrive while bash is waiting and leave the previous status at zero.
 EXP0_CHILD_PID=""
+EXP0_LAUNCH_STATE=idle
 EXP0_SIGNAL=""
 EXP0_SIGNAL_RC=1
 EXP0_FINISHED=0
@@ -12,6 +13,9 @@ _exp0_signal() {
     echo "Experiment 0 interrupted by ${EXP0_SIGNAL}; retaining validation evidence."
     if [[ -n "${EXP0_CHILD_PID}" ]]; then
         kill -TERM "${EXP0_CHILD_PID}" 2>/dev/null || true
+    elif [[ "${EXP0_LAUNCH_STATE}" != idle ]]; then
+        # The shell can run this trap between the fork and assignment of $!.
+        EXP0_LAUNCH_STATE=interrupted
     else
         exit "${EXP0_SIGNAL_RC}"
     fi
@@ -44,8 +48,13 @@ trap _exp0_exit EXIT
 
 run_exp0_validation() {
     local rc=0
+    EXP0_LAUNCH_STATE=starting
     python -u scripts/validate_experiment.py "$@" &
     EXP0_CHILD_PID=$!
+    if [[ "${EXP0_LAUNCH_STATE}" == interrupted ]]; then
+        kill -TERM "${EXP0_CHILD_PID}" 2>/dev/null || true
+    fi
+    EXP0_LAUNCH_STATE=idle
     # Background + wait lets bash forward a batch-script-only Slurm signal
     # immediately. A trapped signal interrupts wait before the child has ended.
     while true; do

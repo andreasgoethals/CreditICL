@@ -138,7 +138,7 @@ class FigureSaver:
         drew, not only what it computed."""
         if not self.entries:
             return f"{self.notebook}: no figures saved."
-        lines = [f"{self.notebook}: {len(self.entries)} figures -> {self.folder}"]
+        lines = [f"{self.notebook}: {len(self.entries)} figures in figures/{self.notebook}/"]
         for e in self.entries:
             lines.append(f"  {e['index']:02d}  {e['name']}")
             if not e["caption"]:

@@ -9,7 +9,7 @@
     "index": 2,
     "stem": "02_dataset_effects_tabicl",
     "name": "dataset_effects_tabicl",
-    "caption": "Final credit performance difference from the matched 0% continuation for every credit dataset, mixture and fixed peak rate of one backbone. Cells average five folds and two training seeds; the diverging color scale is symmetric about zero and positive ROC-AUC or R\u00b2 differences favor the credit mixture."
+    "caption": "TabICLv2 change in ROC-AUC from the equally trained 0% control on all credit datasets. Each cell averages five paired folds and two training seeds. Positive values favor the credit mixture. Both backbone panels share one symmetric color scale. A printed zero denotes an effect that rounds to zero at the displayed precision (4 decimals)."
   },
   {
     "index": 3,
@@ -21,19 +21,19 @@
     "index": 4,
     "stem": "04_dataset_effects_tabpfn3",
     "name": "dataset_effects_tabpfn3",
-    "caption": "Final credit performance difference from the matched 0% continuation for every credit dataset, mixture and fixed peak rate of one backbone. Cells average five folds and two training seeds; the diverging color scale is symmetric about zero and positive ROC-AUC or R\u00b2 differences favor the credit mixture."
+    "caption": "TabPFN-3 change in ROC-AUC from the equally trained 0% control on all credit datasets. Each cell averages five paired folds and two training seeds. Positive values favor the credit mixture. Both backbone panels share one symmetric color scale. A printed zero denotes an effect that rounds to zero at the displayed precision (4 decimals)."
   },
   {
     "index": 5,
     "stem": "05_checkpoints_tabicl",
     "name": "checkpoints_tabicl",
-    "caption": "Full-table five-fold ROC-AUC against optimizer updates 125, 250, 500, 1,000, 1,500 for four mixtures at each fixed peak rate, on the credit benchmark and native OOD. Points average the 2 registered training seeds; shading spans their dataset-mean scores, not a confidence interval. Missing checkpoints are not connected; the final update is the primary endpoint."
+    "caption": "Full-table five-fold ROC-AUC against optimizer updates 125, 250, 500, 1,000, 1,500 for four mixtures at each fixed peak rate, on the credit benchmark and native OOD. Points average the 2 registered training seeds; shading spans their dataset-mean scores; vertical bars give that range at isolated checkpoints. Missing checkpoints are not connected; the final update is the primary endpoint."
   },
   {
     "index": 6,
     "stem": "06_checkpoints_tabpfn3",
     "name": "checkpoints_tabpfn3",
-    "caption": "Full-table five-fold ROC-AUC against optimizer updates 125, 250, 500, 1,000, 1,500 for four mixtures at each fixed peak rate, on the credit benchmark and native OOD. Points average the 2 registered training seeds; shading spans their dataset-mean scores, not a confidence interval. Missing checkpoints are not connected; the final update is the primary endpoint."
+    "caption": "Full-table five-fold ROC-AUC against optimizer updates 125, 250, 500, 1,000, 1,500 for four mixtures at each fixed peak rate, on the credit benchmark and native OOD. Points average the 2 registered training seeds; shading spans their dataset-mean scores; vertical bars give that range at isolated checkpoints. Missing checkpoints are not connected; the final update is the primary endpoint."
   },
   {
     "index": 7,
@@ -45,6 +45,6 @@
     "index": 8,
     "stem": "08_credit_ood_released",
     "name": "credit_ood_released",
-    "caption": "Credit versus native-OOD performance differences from matching released weights after 1,500 continuation updates, including the 0% generic controls. Colors identify mixtures and shapes distinguish the two fixed rates within each backbone. Bars are separate nominal 95% paired-dataset bootstrap intervals and small points show seed means. Negative ROC-AUC or R\u00b2 indicates degradation from the released model."
+    "caption": "Credit versus native-OOD performance differences from matching released weights after 1,500 continuation updates, including the 0% generic controls. Colors identify mixtures and shapes distinguish the two fixed rates within each backbone. Bars are separate nominal 95% paired-dataset bootstrap intervals and small points show seed means. A negative difference indicates lower performance than the released model."
   }
 ]

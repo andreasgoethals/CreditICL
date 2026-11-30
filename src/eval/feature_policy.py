@@ -18,6 +18,7 @@ from src.data.private_data import site
 FEATURE_POLICY = "application-pd_default-lgd_v5"
 
 EXCLUDED = {
+    ("pd", "0009.bank_status"): ("Current Loan Amount",),
     ("pd", "0006.hackerearth"): (
         "collection_recovery_fee", "last_week_pay", "recoveries", "total_rec_int", "total_rec_late_fee",
     ),

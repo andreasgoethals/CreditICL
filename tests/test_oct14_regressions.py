@@ -22,12 +22,9 @@ def test_float32_reductions_remain_finite_on_extreme_numeric_inputs():
 @pytest.mark.parametrize("case", ["large_columns", "percentages", "employment_sentinel", "score_scale"])
 def test_source_recipes_preserve_rows_and_numeric_meaning(monkeypatch, case):
     from src.data import dataset_preprocessing as recipes
-    from src.data.private_data import site
-    if case in {"large_columns", "score_scale"} and site() is None:
-        pytest.skip("restricted source recipe is unavailable")
     if case == "large_columns":
-        first, second, target = site(required=True).EXTREME_INPUT_FIELDS
-        task, name = "pd", "PropPD2"
+        first, second, target = ("f391", "f627", "loss")
+        task, name = "pd", "0011.loan_default"
         raw = pd.DataFrame({first: [-9e41, 0., 7e41], second: [5e41, 2e20, 8e30], target: [0, 1, 2]})
     elif case == "percentages":
         task, name = "lgd", "0007.lgd_lendingclub"
@@ -37,10 +34,9 @@ def test_source_recipes_preserve_rows_and_numeric_meaning(monkeypatch, case):
         task, name = "pd", "0012.home_credit"
         raw = pd.DataFrame({"TARGET": [0, 1, 0], "DAYS_EMPLOYED": [365243, -700, -2000]})
     else:
-        task, name = "pd", "PropPD1"
-        configured = site(required=True)
-        raw = pd.DataFrame({configured.STATUS_FIELD: ["Fully Paid", None, "Charged Off"],
-                            configured.NUMERIC_SCORE_FIELD: [710, None, 7100]}, index=[4, 8, 12])
+        task, name = "pd", "0009.bank_status"
+        raw = pd.DataFrame({"Loan Status": ["Fully Paid", None, "Charged Off"],
+                            "Credit Score": [710, None, 7100]}, index=[4, 8, 12])
     monkeypatch.setattr(recipes, "_load_dataset_file", lambda path: raw.copy())
     frame, _, cat, num = recipes.preprocess_dataset_specific(task, name, raw_dir=Path("unused"))
     if case == "large_columns":
@@ -57,7 +53,7 @@ def test_source_recipes_preserve_rows_and_numeric_meaning(monkeypatch, case):
         assert frame.DAYS_EMPLOYED.iloc[1:].tolist() == [-700, -2000]
     else:
         assert frame.index.tolist() == [4, 12]  # source IDs still align with the group sidecar
-        assert frame[configured.NUMERIC_SCORE_FIELD].tolist() == [710., 710.]
+        assert frame["Credit Score"].tolist() == [710., 710.]
 
 
 @pytest.mark.parametrize("rho", [.03, .12, .24, .30])

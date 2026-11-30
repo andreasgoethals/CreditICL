@@ -3,12 +3,12 @@
     "index": 1,
     "stem": "01_loss_tabicl",
     "name": "loss_tabicl",
-    "caption": "Mean synthetic query loss over each 100-update window, separated by backbone and peak learning rate; colors identify credit fractions, thin traces show individual training seeds and thick curves average two seeds at common recorded steps. A symmetric-log loss axis, explicitly labeled where used, retains extreme finite losses; its central interval [-1,1] is linear."
+    "caption": "PD query cross-entropy on synthetic tables for TabICLv2. Each recorded value averages 100 optimizer updates. Panels give the fixed peak learning rates, colors give credit-task fractions, and thin lines show each training seed. Thick lines average the two seeds at shared logged updates."
   },
   {
     "index": 2,
     "stem": "02_loss_tabpfn3",
     "name": "loss_tabpfn3",
-    "caption": "Mean synthetic query loss over each 100-update window, separated by backbone and peak learning rate; colors identify credit fractions, thin traces show individual training seeds and thick curves average two seeds at common recorded steps. A symmetric-log loss axis, explicitly labeled where used, retains extreme finite losses; its central interval [-1,1] is linear."
+    "caption": "PD query cross-entropy on synthetic tables for TabPFN-3. Each recorded value averages 100 optimizer updates. Panels give the fixed peak learning rates, colors give credit-task fractions, and thin lines show each training seed. Thick lines average the two seeds at shared logged updates."
   }
 ]

@@ -681,7 +681,8 @@ def legend_below(target: Any, handles: list[Any] | None = None, *, ncol: int | N
 
 
 def place_labels(ax: Any, xs: Any, ys: Any, labels: list[str], *, fontsize: float | None = None,
-                 color: str = MUTED, pad_points: float = 5.0, background: bool = False) -> None:
+                 color: str = MUTED, pad_points: float = 5.0, background: bool = False,
+                 preferred_offsets: dict[str, tuple[float, float]] | None = None) -> None:
     """Name every point of a scatter without two names landing on each other.
 
     Greedy: each label tries progressively more distant positions and takes the first
@@ -706,7 +707,11 @@ def place_labels(ax: Any, xs: Any, ys: Any, labels: list[str], *, fontsize: floa
     for (x, y), text in zip(pts, labels):
         best = None
         fallback = None
-        for dx, dy in offsets:
+        # Optional offsets (in points) are still checked against nearby labels and points.
+        preferred = (preferred_offsets or {}).get(text)
+        candidates = ([(preferred[0]/pad_points, preferred[1]/pad_points)] + offsets
+                      if preferred is not None else offsets)
+        for dx, dy in candidates:
             ha = "left" if dx > 0 else ("right" if dx < 0 else "center")
             va = "bottom" if dy > 0 else ("top" if dy < 0 else "center")
             t = ax.annotate(text, ax.transData.inverted().transform((x, y)),

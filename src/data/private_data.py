@@ -10,7 +10,7 @@ from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 
 PRIVATE_DATASETS = {
-    "pd": ("PropPD1", "PropPD2"),
+    "pd": (),
     "lgd": ("PropLGD1", "PropLGD2", "PropLGD3", "PropLGD4", "PropLGD5"),
 }
 PRIVATE_KEYS = frozenset(key for keys in PRIVATE_DATASETS.values() for key in keys)
@@ -28,11 +28,16 @@ def _load_site(path: Path):
         raise ValueError("The restricted dataset configuration must be a Python module")
     module = module_from_spec(spec)
     spec.loader.exec_module(module)
-    keys = module.LEGACY_SLUGS
+    from src.data.dataset_registry import FORMER_PD_ALIASES
+
+    # Accept older site files that still list the two now-public datasets.
+    keys = {key: slug for key, slug in module.LEGACY_SLUGS.items()
+            if FORMER_PD_ALIASES.get(key.casefold()) != slug}
     if set(keys) != PRIVATE_KEYS or len(set(keys.values())) != len(keys) or any(
         re.fullmatch(r"\d{4}\.[A-Za-z0-9_-]+", str(x)) is None for x in keys.values()
     ):
         raise ValueError("The restricted dataset configuration has invalid identifiers")
+    module.LEGACY_SLUGS = keys
     module.__source_sha256__ = hashlib.sha256(path.read_bytes()).hexdigest()
     return module
 
@@ -66,6 +71,10 @@ def legacy_alias(dataset: str) -> str | None:
 
 def storage_keys(task: str, dataset: str) -> tuple[str, ...]:
     """Keep existing raw data and processed caches at their original paths."""
+    from src.data.dataset_registry import FORMER_PD_ALIASES
+
+    if task == "pd":
+        return (FORMER_PD_ALIASES.get(dataset.casefold(), dataset),)
     if dataset not in PRIVATE_DATASETS.get(task, ()):
         return (dataset,)
     module = site()

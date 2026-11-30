@@ -171,7 +171,7 @@ def test_exp0_propagates_validation_exit_status(code, phase):
 @pytest.mark.parametrize("phase", ["cpu", "gpu"])
 @pytest.mark.parametrize("sig,code", [("TERM", 143), ("INT", 130), ("HUP", 129)])
 @pytest.mark.parametrize("during_child", [False, True])
-def test_exp0_signal_never_reports_success_or_cleans_scratch(phase, sig, code, during_child):
+def test_exp0_signal_never_reports_success_or_cleans_scratch(phase, sig, code, during_child, tmp_path):
     import shutil
     import subprocess
 
@@ -181,21 +181,105 @@ def test_exp0_signal_never_reports_success_or_cleans_scratch(phase, sig, code, d
     helper = (SLURM / "_exp0_job.sh").read_text(encoding="utf-8")
     # Send a real signal only to this test's bash process, not pytest or VSC.
     if during_child:
-        tail = ("python() {\n"
+        # Exercise interruption during the parent's wait. The child can otherwise send
+        # its signal as soon as it starts, before the parent has registered its PID.
+        tail = ('wait() { : > parent_waiting; builtin wait "$@"; }\n'
+                "python() {\n"
                 " if [[ \"$*\" == *--cleanup-success* ]]; then echo CLEANUP; return 0; fi\n"
                 " trap 'echo CHILD_STOPPED; exit 64' TERM\n"
+                " local deadline=$((SECONDS + 6))\n"
+                " until [[ -f parent_waiting ]]; do\n"
+                "   if (( SECONDS >= deadline )); then echo PARENT_WAIT_TIMEOUT >&2; return 91; fi\n"
+                "   sleep .05\n"
+                " done\n"
                 f" kill -{sig} \"$$\"\n"
-                " while true; do sleep .01; done\n}\n"
+                # Git Bash descendants can retain captured pipes after their wrapper exits.
+                # A bounded mock makes a missing forwarded TERM observable on every OS.
+                " while (( SECONDS < deadline )); do sleep .05; done\n"
+                " echo CHILD_SIGNAL_TIMEOUT >&2; return 92\n}\n"
                 f"run_exp0_validation --phase {phase}\n")
     else:
         tail = f'python() {{ echo CLEANUP; }}\nkill -{sig} "$$"\n'
     result = subprocess.run([bash, "-s"], input=f"set -euo pipefail\nEXP0_PHASE={phase}\n" + helper + tail,
-                            capture_output=True, text=True, timeout=15)
+                            cwd=tmp_path, capture_output=True, text=True, timeout=20)
     assert result.returncode == code, result.stdout + result.stderr
     assert f"END status=INTERRUPTED signal={sig}" in result.stdout
     assert "status=OK" not in result.stdout and "CLEANUP" not in result.stdout
     if during_child:
         assert "CHILD_STOPPED" in result.stdout
+
+
+@pytest.mark.parametrize("sig,code", [("TERM", 143), ("INT", 130), ("HUP", 129)])
+def test_exp0_reaps_child_when_interrupted_between_fork_and_pid_assignment(tmp_path, sig, code):
+    import shutil
+    import subprocess
+
+    bash = shutil.which("bash")
+    if bash is None:
+        pytest.skip("no bash on this machine")
+    helper = (SLURM / "_exp0_job.sh").read_text(encoding="utf-8")
+    recovery = tmp_path / "recovery"
+    recovery.write_text("saved validation evidence", encoding="utf-8")
+    # Bash's DEBUG trap runs before the indicated assignment. The worker first
+    # installs its handler, so the test also observes forwarding and an actual reap.
+    probe = r'''
+python() {
+    if [[ "$*" == *--cleanup-success* ]]; then rm -f recovery; return 0; fi
+    trap 'echo CHILD_STOPPED; exit 64' TERM
+    : > child_ready
+    local deadline=$((SECONDS + 8))
+    while (( SECONDS < deadline )); do sleep .05; done
+    echo CHILD_SIGNAL_TIMEOUT >&2
+    return 92
+}
+wait() {
+    local rc=0
+    builtin wait "$@" || rc=$?
+    if [[ $rc -eq 64 ]] && ! kill -0 "$1" 2>/dev/null; then echo CHILD_REAPED; fi
+    return "$rc"
+}
+interrupt_registration() {
+    if [[ $BASHPID == $$ && $BASH_COMMAND == 'EXP0_CHILD_PID=$!' ]]; then
+        local deadline=$((SECONDS + 5))
+        until [[ -f child_ready ]]; do
+            if (( SECONDS >= deadline )); then echo CHILD_START_TIMEOUT >&2; exit 91; fi
+            sleep .05
+        done
+        echo INTERRUPT_AT_REGISTRATION
+        kill -"$TEST_SIGNAL" "$$"
+    fi
+}
+set -T
+trap interrupt_registration DEBUG
+run_exp0_validation --phase gpu
+'''
+    script = f"set -euo pipefail\nEXP0_PHASE=gpu\nTEST_SIGNAL={sig}\n" + helper + probe
+    result = subprocess.run([bash, "-s"], input=script, cwd=tmp_path, capture_output=True,
+                            text=True, timeout=20)
+    assert result.returncode == code, result.stdout + result.stderr
+    assert "INTERRUPT_AT_REGISTRATION" in result.stdout
+    assert "CHILD_STOPPED" in result.stdout and "CHILD_REAPED" in result.stdout
+    assert f"END status=INTERRUPTED signal={sig}" in result.stdout
+    assert "status=OK" not in result.stdout
+    assert recovery.read_text(encoding="utf-8") == "saved validation evidence"
+
+
+def test_exp0_interruption_after_child_finishes_preserves_recovery(tmp_path):
+    import shutil
+    import subprocess
+
+    bash = shutil.which("bash")
+    if bash is None:
+        pytest.skip("no bash on this machine")
+    helper = (SLURM / "_exp0_job.sh").read_text(encoding="utf-8")
+    script = ("set -euo pipefail\nEXP0_PHASE=gpu\n" + helper
+              + 'python() { if [[ "$*" == *--cleanup-success* ]]; then echo CLEANUP; fi; return 0; }\n'
+              + 'run_exp0_validation --phase gpu\necho "child_status=$EXP0_FINISHED"\nkill -TERM "$$"\n')
+    result = subprocess.run([bash, "-s"], input=script, cwd=tmp_path, capture_output=True,
+                            text=True, timeout=15)
+    assert result.returncode == 143, result.stdout + result.stderr
+    assert "child_status=1" in result.stdout and "END status=INTERRUPTED" in result.stdout
+    assert "status=OK" not in result.stdout and "CLEANUP" not in result.stdout
 
 
 def test_exp0_early_zero_exit_is_not_validation_success():

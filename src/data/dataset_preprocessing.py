@@ -675,6 +675,81 @@ def preprocess_dataset_specific(
             cat_cols = [c for c in cat_cols if c in df.columns]
             num_cols = [c for c in num_cols if c in df.columns]
 
+        elif dataset == "0009.bank_status":
+            df = df.dropna(how="all")  # retain source row indices for borrower grouping
+            df = df.drop(columns=[c for c in ["Loan ID", "Customer ID"] if c in df.columns], errors="ignore")
+
+            if "Loan Status" in df.columns:
+                df["Loan Status"] = df["Loan Status"].replace({"Fully Paid": 0, "Charged Off": 1})
+                df["Loan Status"] = pd.to_numeric(df["Loan Status"], errors="coerce")
+
+            if "Term" in df.columns:
+                df["Term"] = df["Term"].replace({"Short Term": 0, "Long Term": 1})
+                df["Term"] = pd.to_numeric(df["Term"], errors="coerce")
+
+            if "Home Ownership" in df.columns:
+                home_map = {"Own Home": 0, "Home Mortgage": 1, "HaveMortgage": 1, "Rent": 2}
+                df["Home Ownership"] = df["Home Ownership"].replace(home_map)
+                df["Home Ownership"] = pd.to_numeric(df["Home Ownership"], errors="coerce")
+
+            if "Purpose" in df.columns:
+                purpose_map = {
+                    "Debt Consolidation": 0, "Debt Consolidation Loan": 0,
+                    "Home Improvements": 1, "Home Improvement": 1,
+                    "Buy House": 2, "Buy a Car": 3, "major_purchase": 4,
+                    "Business Loan": 5, "small_business": 5,
+                    "Take a Trip": 6, "Vacation": 6, "Other": 7, "other": 7
+                }
+                df["Purpose"] = df["Purpose"].replace(purpose_map)
+                df["Purpose"] = pd.to_numeric(df["Purpose"], errors="coerce")
+
+            if "Years in current job" in df.columns:
+                df["Years in current job"] = df["Years in current job"].replace("< 1 year", 0)
+                df["Years in current job"] = (df["Years in current job"].astype(str)
+                                            .str.replace(" years", "", regex=False))
+                df["Years in current job"] = (df["Years in current job"].astype(str)
+                                            .str.replace(" year", "", regex=False))
+                df["Years in current job"] = df["Years in current job"].replace("10+", 11)
+                df["Years in current job"] = pd.to_numeric(df["Years in current job"], errors="coerce")
+
+            target_col = "Loan Status"
+            df = df.dropna(subset=[target_col])
+
+            if "Credit Score" in df.columns:
+                # Fixed, label-independent cleaning assumption: repair the source's
+                # tenfold score pattern rather than collapsing every value to 1000.
+                score = pd.to_numeric(df["Credit Score"], errors="coerce")
+                score = score.where(score <= 1000, score / 10)
+                df["Credit Score"] = score.where(score.between(0, 1000))
+
+            logger.info("Repaired the Bank Loan Status credit score scale")
+
+            cat_cols = (df.select_dtypes(include=["object", "category"])
+                    .drop(columns=[target_col], errors="ignore").columns.tolist())
+            num_cols = df.select_dtypes(include=["number"]).columns.drop(target_col, errors="ignore").tolist()
+
+        elif dataset == "0011.loan_default":
+            df = df.apply(pd.to_numeric, errors="coerce")
+            # These two anonymised columns reach 9e41 in the source. A
+            # float32 clip collapses their ordering and overflows TabICL's scaler.
+            # A fixed monotone transform retains both columns and every source row.
+            for col in ("f391", "f627"):
+                if col in df:
+                    df[col] = np.sign(df[col]) * np.log1p(df[col].abs())
+            if "id" in df.columns:
+                df = df.drop(columns=["id"], errors="ignore")
+
+            df = df.loc[:, (df != df.iloc[0]).any()]
+
+            target_col = "loss"
+            if target_col not in df.columns:
+                raise ValueError("Expected 'loss' in Loan Default Prediction.")
+
+            df[target_col] = np.where(df[target_col] == 0, 0, 1)
+
+            cat_cols = []
+            num_cols = [c for c in df.columns if c != target_col]
+
         elif dataset == "0010.thomas":
             target_col = "BAD"
             if target_col not in df.columns:

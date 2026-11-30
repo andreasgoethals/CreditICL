@@ -21,9 +21,9 @@ architecture: tabicl # the upstream TabICL class; see src/models/architecture.py
 
 # ----------------------------------------------------------------------------
 # THE SWEEP — every multi-value knob, crossed. This block IS the experiment.
-# The control is TabICLv2's own prior with its own filter, exactly. The credit prior is
-# set from the credit-risk literature (29-09-2026; docs/PRIORS.md), never from the
-# evaluation datasets, so the one lever left is how much of it is in the mix.
+# Control slots use the native TabICL generator and filter. The literature and broad
+# modelling assumptions guided the credit parameter ranges. Inspection of the benchmark
+# suite informed the choice of credit mechanisms. The sweep varies the credit mixture.
 # ----------------------------------------------------------------------------
 sweep:
   prior.credit_fraction: [0.0, 0.5, 1.0, 0.25] # append 25%: preserve the completed arms' indices 0-8; new arms 9-11
@@ -170,8 +170,8 @@ logging:
 # ----------------------------------------------------------------------------
 eval:
   data_dir: data/raw/lgd # where the real datasets live
-  # hackerearth shares 5,696 loans with lendingclub, PropLGD5 defaults with PropLGD4
-  # (audit 30-09-2026): each pair sits on ONE side, so the holdout stays independent
+  # Known source overlaps stay within one partition: HackerEarth with LendingClub PD,
+  # and PropLGD4 with PropLGD5. Historical inspection limits external validation.
   dev_datasets: [0007.lgd_lendingclub, PropLGD4, PropLGD5, PropLGD1] # used to choose the prior
   holdout_datasets: [PropLGD2, PropLGD3, 0006.lgd_freddie] # excluded from selection in this rerun; previously inspected
   select_on: dev # dev | holdout — anything but `dev` here invalidates the experiment

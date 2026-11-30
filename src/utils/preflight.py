@@ -39,13 +39,25 @@ def training_fingerprint() -> str:
 
 
 def training_implementation_fingerprint() -> str:
-    """Training source only; dependency versions are added by training_fingerprint_for."""
+    """Bind trainer source and build settings; publication metadata does not change weights."""
+    import tomllib
+
+    from src.utils.completed_runs import STANDARD_TARGET_IMPLEMENTATION
     from src.utils.paths import REPO_ROOT
 
-    files = [REPO_ROOT / "pyproject.toml"]
+    settings = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    for field in ("description", "keywords", "urls"):
+        settings["project"].pop(field, None)
+    canonical = json.dumps(settings, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    files = []
     for directory in ("src/models", "src/prior", "src/train"):
         files.extend((REPO_ROOT / directory).rglob("*.py"))
-    return _fingerprint(files)
+    signature = hashlib.sha256((_fingerprint(files) + "\0" + canonical).encode()).hexdigest()
+    # The 37a0fba checkpoints predate canonical TOML hashing. Only the exact
+    # reviewed source and settings reproduce this signature and its original ID.
+    if signature == "b0a292f0da5c8b04d677e6266b5f1b58ac60d9b376e08566681ac5826746d3a7":
+        return STANDARD_TARGET_IMPLEMENTATION
+    return signature
 
 
 def training_fingerprint_for(implementation: str) -> str:

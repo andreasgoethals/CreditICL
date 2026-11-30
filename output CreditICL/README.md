@@ -1,54 +1,44 @@
-# CreditICL output
+# CreditICL results
 
-The published reports contain aggregate findings, figures and captions. The local analysis
-copy uses the same relative paths for logs, scores, predictions and receipts. Filter an inventory
-with `python -m src.utils.result_manifest inventory.json --out analysis.json` and verify the
-listed hashes on collection. Licensed datasets, trained weights and optimizer states stay on the cluster.
+Read [All_Results.md](All_Results.md) for the final printed summaries from the executed notebooks.
+[CAPTIONS.md](CAPTIONS.md) lists the figures in notebook order and explains their units, controls
+and aggregation. Each figure's vector PDF and caption metadata are under [figures/](figures/).
 
-## Layout
+## What establishes completion?
 
-~~~text
-output CreditICL/
-├── README.md
-├── All_Results.md                 verbatim final notebook summaries
-├── CAPTIONS.md                    descriptive paper captions
-├── figures/<notebook>/            PDF exports and caption/summary metadata
-├── manifests/                    collection provenance and submission receipts
-├── logs/                         shared preparation/diagnostic logs
-├── reference/
-│   ├── logs/
-│   └── benchmark/{pd,lgd,ood,receipts}/
-└── experiment_<N>/               0 validation; 1 scratch prior; 2 CPT; 3 retention
-    ├── logs/
-    ├── runs/<run>/
-    │   ├── config.json           resolved training recipe
-    │   ├── summary.json          completion, steps and cumulative training time
-    │   ├── progress.csv          small-context monitoring
-    │   ├── telemetry.csv         sampled resource/gradient/throughput health
-    │   ├── weights.csv           parameter displacement, where recorded
-    │   └── logs/                 training loss and restart logs
-    ├── benchmark/{pd,lgd,ood,receipts}/
-    ├── checkpoints/<run>/        VSC only: milestones and recovery state
-    ├── report/                   Exp0 CPU/GPU canonical receipts
-    └── validation/<attempt>/     Exp0 isolated logs, artifacts and notebook copies
+| Record | What it establishes |
+|---|---|
+| `experiment_0/report/{cpu_validation,validation}.json` | CPU or GPU validation on the recorded source, runtime and inputs. |
+| `experiment_<N>/runs/<run>/config.json` and `summary.json` | The resolved training recipe, completed update count and cumulative training time. |
+| `runs/<run>/logs/`, `progress.csv`, `telemetry.csv`, `weights.csv` | Training losses, small-context monitoring, sampled resource use and weight displacement where recorded. |
+| `benchmark/pd/` or `benchmark/lgd/`, and `benchmark/ood/` | Credit and out-of-domain scores for each dataset, model, seed and fold. |
+| `benchmark/receipts/<tag>.json` | The request and hashes of its completed credit and OOD score files. |
+| `manifests/` | Submission records and provenance for collected analysis files. |
+
+Experiments 1–3 own their training and benchmark records. The eight shared reference results
+come from released TabICLv2 and TabPFN-3, CatBoost and linear models on PD and LGD. They live
+under `reference/benchmark/`. Experiment 3 reuses the matching 50% credit runs from Experiment 2.
+
+At the primary endpoint the benchmark tag has no step suffix. Earlier checkpoints use
+`_s<step>`. Historical tags ending in `_ctx1024` identify capped-context results. Protocol 9
+panels use the current full-table scores. A progress journal records reusable folds from an
+interrupted benchmark. Verify the final receipt before counting the checkpoint as complete.
+
+## Collect and reproduce an analysis snapshot
+
+A collector inventories the cluster's DATA and PROJECT output trees. Filter this inventory with
+the command below, transfer the listed members, and verify their byte sizes and SHA-256 hashes
+before loading them locally. Retain the collection time and production commit with the snapshot.
+Raw scores, predictions, logs, machine-specific manifests and restricted inputs stay outside Git.
+
+~~~bash
+python -m src.utils.result_manifest inventory.json --out analysis.json
 ~~~
 
-Shared references are released TabICLv2, TabPFN-3, CatBoost and linear models. Complete compatible
-receipts allow reuse across experiments; they are not valid forever regardless of protocol or input
-changes. Benchmark files contain dataset/seed/fold/model cells, and receipts bind their hashes
-to the request, source, environment and inputs.
+This command writes the transfer plan. Model checkpoints, optimizer state, runtime images and
+prior pools stay on VSC. Released weights, raw and processed inputs, and the pinned OOD cache
+are separate persistent assets on PROJECT.
 
-Earlier checkpoints have `_s<step>` in their tags; the final endpoint preserves its original tag.
-Historical `_ctx1024` outputs used capped contexts and do not populate current full-table panels.
-Small-context training monitors are also separate from the final credit/native-OOD benchmark.
-
-Released weights and datasets are inputs beside this output tree on PROJECT:
-`checkpoints/`, `data/raw/`, `data/processed/` and `prior_cache/ood/`. The last path is the pinned
-OOD cache; it is not `data/ood/`.
-
-## Saved reports and cleanup
-
-Git tracks this guide, `All_Results.md`, `CAPTIONS.md`, official notebook PDFs and `_figures.json`.
-Imported scores/logs/receipts and model assets remain ignored. Regenerate summaries and captions
-through the notebook runner, not manual edits. Existing `figures/<notebook>` folders intentionally
-retain the project's established layout.
+The [notebook runner](../src/utils/run_notebooks.py) regenerates the saved notebook outputs,
+PDFs, caption manifests and combined reports. Each notebook owns only its own figure directory.
+[Notebook guide](../notebooks/README.md)

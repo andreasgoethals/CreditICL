@@ -105,6 +105,27 @@ def test_current_training_fingerprint_binds_the_alias_revision():
     assert preflight.training_fingerprint() == preflight.training_fingerprint_for(compat.STANDARD_TARGET_IMPLEMENTATION)
 
 
+def test_training_identity_ignores_catalogue_prose_but_binds_inputs(tmp_path, monkeypatch):
+    from src.utils import paths
+
+    monkeypatch.setattr(paths, "REPO_ROOT", tmp_path)
+    manifest = tmp_path / "pyproject.toml"
+    trainer = tmp_path / "src/train/loop.py"
+    trainer.parent.mkdir(parents=True)
+    trainer.write_text("learning_rate = 1e-5\n", encoding="utf-8")
+    original = '[project]\nname = "crediticl"\ndependencies = ["torch==2.11"]\n'
+    manifest.write_text(original, encoding="utf-8")
+    identity = preflight.training_implementation_fingerprint()
+    prose = 'description = "A revised description"\nkeywords = ["credit"]\n[project.urls]\nSource = "https://example.org"\n'
+    manifest.write_text("# Packaging notes\n" + original + prose, encoding="utf-8")
+    assert preflight.training_implementation_fingerprint() == identity
+    manifest.write_text(original.replace("torch==2.11", "torch==2.12"), encoding="utf-8")
+    assert preflight.training_implementation_fingerprint() != identity
+    manifest.write_text(original, encoding="utf-8")
+    trainer.write_text("learning_rate = 1e-6\n", encoding="utf-8")
+    assert preflight.training_implementation_fingerprint() != identity
+
+
 @pytest.mark.parametrize("track", ["PD", "LGD"])
 def test_previous_revision_preserves_all_27_recipes_and_only_their_exact_resume(track, monkeypatch):
     from src.train.checkpoint import validate_training_fingerprint

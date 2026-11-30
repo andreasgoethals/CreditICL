@@ -9,7 +9,7 @@
     "index": 2,
     "stem": "02_per_dataset_control_gap",
     "name": "per_dataset_control_gap",
-    "caption": "Final performance difference from the matched 0% control for every designated-holdout credit dataset and mixture, averaging five folds and three training seeds within each dataset. The diverging scale is centered on zero; positive ROC-AUC or R\u00b2 differences favor the credit mixture."
+    "caption": "Change in ROC-AUC from the equally trained 0% control on designated holdout datasets. Each row is a holdout dataset. Cells average the five paired fold differences per training seed, then average the three seeds. Positive values favor the credit mixture. A printed zero denotes an effect that rounds to zero at the displayed precision (3 decimals)."
   },
   {
     "index": 3,

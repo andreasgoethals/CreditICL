@@ -1,4 +1,6 @@
 """Nonempty continuation figures use paired seeds and keep rates/backbones separate."""
+from types import SimpleNamespace
+
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -6,6 +8,44 @@ import pytest
 
 from src.experiments.design import MAIN_STEPS, MILESTONES
 from src.visualize import continuation as c
+
+
+def test_retention_coverage_counts_only_new_checkpoints_scored_in_both_domains(monkeypatch):
+    frame = curve_cells(3).query("checkpoint_step == 1500")
+    incomplete = frame[~((frame.treatment == "l2sp") & (frame.training_seed == 1))]
+    monkeypatch.setattr(c.results, "benchmark_frames",
+                        lambda *args, domain: frame if domain == "credit" else incomplete)
+    table = c.retention_coverage()
+    assert table[1500].tolist() == [11] * 4
+    assert table[500].eq(0).all()
+    assert table["Planned per update"].eq(12).all()
+
+
+def test_ood_case_error_uses_the_matching_released_fold_and_keeps_the_tail(monkeypatch):
+    from src.eval import ood
+
+    # The two folds have different released RMSEs. A ratio of unpaired means would be wrong.
+    ref = pd.DataFrame({"dataset": ["other", "other", "video_transcoding", "video_transcoding"],
+                        "fold": [0, 1, 0, 1], "rmse": [.1, .2, .01, .02], "r2": [.8, .7, .99, .98]})
+    measured = ref.assign(rmse=[.1, .2, .05, 1.], r2=[.6, .5, .8, -101.],
+                          learning_rate=1e-5, architecture="tabpfn3", training_seed=0,
+                          checkpoint_step=500, mixture=1.)
+    monkeypatch.setattr(ood, "list_ood_datasets", lambda kind: [SimpleNamespace(name=n) for n in ref.dataset.unique()])
+    monkeypatch.setattr(c.results, "benchmark_frames", lambda *args, **kwargs: measured)
+    monkeypatch.setattr(c.results, "read_cells", lambda *args, **kwargs: ref.iloc[::-1])
+    folds, summary = c.video_transcoding_audit()
+    assert folds.rmse_multiple.tolist() == [5, 50]
+    assert summary.iloc[0].lowest_fold_r2 == -101
+    assert summary.iloc[0].other_mean_delta_r2 == pytest.approx(-.2)
+    assert summary.iloc[0].other_datasets == 1
+    fig = c.video_transcoding_errors(folds)
+    try:
+        assert all(ax.get_yscale() == "log" for ax in fig.axes)
+        line = fig.axes[0].lines[2]
+        assert line.get_ydata()[2] == 27.5
+        assert np.isnan(line.get_ydata()[[0, 1, 3, 4]]).all()
+    finally:
+        plt.close(fig)
 
 
 def curve_cells(experiment=2):

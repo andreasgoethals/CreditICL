@@ -5,7 +5,8 @@ import numpy as np
 import pytest
 
 from src.data import private_data
-from src.data.dataset_registry import display_name, is_proprietary
+from src.data.dataset_registry import canonical_slug, display_name, is_proprietary, paper_id
+from src.eval.feature_policy import prediction_features
 from src.eval.ood import is_credit_like
 from src.utils.check_publication import _decode, findings
 from src.visualize.data_plots import correlation_pages, summary_table
@@ -30,13 +31,47 @@ def test_legacy_storage_and_ood_exclusion(restricted_site):
     assert display_name("0001.gmsc") == "GMSC"
 
 
+@pytest.mark.parametrize(("old", "slug", "label", "pid"), [
+    ("PropPD1", "0009.bank_status", "Bank Loan Status", "PD13"),
+    ("PropPD2", "0011.loan_default", "Imperial College Loan Default", "PD14"),
+])
+def test_former_pd_aliases_resolve_without_site_configuration(monkeypatch, tmp_path, old, slug, label, pid):
+    monkeypatch.setattr(private_data, "_DEFAULT", tmp_path / "absent.py")
+    monkeypatch.delenv("CREDITICL_PRIVATE_DATA", raising=False)
+    assert canonical_slug(old) == slug
+    assert display_name(old) == label
+    assert paper_id(old) == pid
+    assert not is_proprietary(old)
+    assert private_data.storage_keys("pd", old) == (slug,)
+    assert not list(findings(slug, [], []))
+
+
+def test_site_file_with_old_pd_entries_keeps_lgd_private(tmp_path, monkeypatch, restricted_site):
+    slugs = {**restricted_site, "PropPD1": "0009.bank_status", "PropPD2": "0011.loan_default"}
+    path = tmp_path / "old-site.py"
+    path.write_text(f"LEGACY_SLUGS = {slugs!r}\n", encoding="utf-8")
+    monkeypatch.setenv("CREDITICL_PRIVATE_DATA", str(path))
+    assert restricted_site == private_data.site(required=True).LEGACY_SLUGS
+    assert private_data.publication_text("0009.bank_status") == "0009.bank_status"
+    assert private_data.publication_text(restricted_site["PropLGD1"]) == "PropLGD1"
+
+
+def test_public_bank_loan_status_keeps_the_exclusion_and_cat_remapping():
+    selected, cats, report = prediction_features(
+        "pd", "0009.bank_status", np.ones((2, 2)), [1], ["Current Loan Amount", "Term"],
+    )
+    assert selected.shape == (2, 1)
+    assert cats == [0]
+    assert report["n_features_excluded"] == 1
+
+
 def test_publication_dimensions_and_correlations_exclude_restricted_source(restricted_site):
-    legacy = restricted_site["PropPD1"]
+    legacy = restricted_site["PropLGD1"]
     sample = SimpleNamespace(y=np.array([0, 1]), X=np.ones((2, 2)), n_rows=2,
                              n_features=2, cat_indices=[1])
     datasets = {legacy: sample, "0001.gmsc": sample}
-    table = summary_table(datasets, "pd").set_index("dataset")
-    assert table.loc["PropPD1", ["rows", "features", "categorical", "n positive"]].isna().all()
+    table = summary_table(datasets, "lgd").set_index("dataset")
+    assert table.loc["PropLGD1", ["rows", "features", "categorical"]].isna().all()
     assert table.loc["GMSC", "rows"] == 2
     assert correlation_pages(datasets, per_page=1) == 1
 

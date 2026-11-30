@@ -744,17 +744,20 @@ def training_loss(track: str, exp: str = "exp1"):
         if finished:
             by_cf.setdefault(f, []).append(np.interp(grid, d["step"], smooth, left=np.nan,
                                                      right=np.nan))
+    unit = "training seeds" if exp == "exp1" else "runs"
     for f in sorted(by_cf):
         ax.plot(grid, _complete(by_cf[f], np.median), color=style.credit_fraction_colour(f),
                 lw=2.2, zorder=4, marker=style.credit_fraction_marker(f), markevery=10,
-                markersize=4, label=f"{style.prior_mix_label(f)}: median of {len(by_cf[f])} arms")
+                markersize=4, label=f"{style.prior_mix_label(f)}: median of {len(by_cf[f])} {unit}")
     ax.set_xscale("log")
     ax.set_xlabel("training step (logarithmic)")
     ax.set_ylabel("training loss (cross-entropy)" if track == "pd"
                   else "training loss (pinball)")
     ax.set_ylim(bottom=0)
     handles = ax.get_legend_handles_labels()[0] + [
-        Line2D([], [], color=style.MUTED, lw=0.7, label="one arm (dotted: unfinished)")]
+        Line2D([], [], color=style.MUTED, lw=0.7, label="individual seed")]
+    if any(line.get_linestyle() == ":" for line in ax.lines):
+        handles.append(Line2D([], [], color=style.MUTED, ls=":", lw=0.7, label="unfinished run"))
     style.legend_below(ax, handles, ncol=2)
     return fig
 
@@ -797,7 +800,9 @@ def metric_over_training(track: str, exp: str = "exp1", metric: str | None = Non
     ax.set_xlabel("training step")
     ax.set_ylabel(f"development {style.metric_label(metric)}")
     handles = ax.get_legend_handles_labels()[0] + [
-        Line2D([], [], color=style.MUTED, lw=0.7, label="one arm (dotted: unfinished)")]
+        Line2D([], [], color=style.MUTED, lw=0.7, label="individual seed")]
+    if any(line.get_linestyle() == ":" for line in ax.lines):
+        handles.append(Line2D([], [], color=style.MUTED, ls=":", lw=0.7, label="unfinished run"))
     style.legend_below(ax, handles, ncol=2)
     return fig
 

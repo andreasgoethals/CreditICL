@@ -17,11 +17,14 @@ from src.utils.config import load, expand_with_seeds, effective_fingerprint, run
     (2, "LGD", "aff56bc66792973f7f20eb01ed6ba2065fb4ca3307e8fb8e5dff6e20b2e36762"),
 ])
 def test_existing_campaign_identity_and_aliased_effective_configs(experiment, task, digest):
-    # The alias migration replaces only dataset identifiers in these configurations.
     runs = expand_with_seeds(load(f"config/Exp{experiment}_{task}.yaml"))
+    # Compare to the historical fingerprints after reversing only the PD name change.
+    historical_names = {"0009.bank_status": "PropPD1", "0011.loan_default": "PropPD2"}
     # The target-space repair changes exactly the TabPFN LGD arms. Check the
     # historical grid after removing that explicit recipe field and name suffix.
     for r in runs:
+        for key in ("dev_datasets", "holdout_datasets"):
+            r["eval"][key] = [historical_names.get(dataset, dataset) for dataset in r["eval"][key]]
         r["train"].pop("regression_target_policy", None)
         r["_run_name"] = run_name(r)
     actual = [(r["_run_name"], r["_grid"]["array_index"], effective_fingerprint(r)) for r in runs]

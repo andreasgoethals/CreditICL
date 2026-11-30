@@ -36,9 +36,27 @@ def _code(name: str) -> str:
     return "\n\n".join("".join(c["source"]) for c in nb["cells"] if c["cell_type"] == "code")
 
 
-def _captions(name: str) -> list[str]:
-    """Validate literal captions and the explicitly tested design-aware helper."""
-    from src.visualize.continuation import trajectory_caption
+def _caption_for_backbone(node: ast.expr, backbone: str) -> str:
+    """Render just the caption language used in notebooks, without executing a cell."""
+    from src.visualize.continuation import BACKBONES
+
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return node.value
+    if isinstance(node, ast.JoinedStr):
+        return "".join(_caption_for_backbone(part, backbone) for part in node.values)
+    if (isinstance(node, ast.FormattedValue) and node.format_spec is None and node.conversion == -1
+            and ast.unparse(node.value) == "continuation.BACKBONES[backbone]"):
+        return BACKBONES[backbone]
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+        return _caption_for_backbone(node.left, backbone) + _caption_for_backbone(node.right, backbone)
+    if isinstance(node, ast.IfExp) and ast.unparse(node.test) == "backbone == 'tabicl'":
+        return _caption_for_backbone(node.body if backbone == "tabicl" else node.orelse, backbone)
+    raise AssertionError(f"Unvalidated caption expression: {ast.unparse(node)}")
+
+
+def _captions(name: str) -> list[set[str]]:
+    """One item per save call, including every generated model/task variant."""
+    from src.visualize.continuation import BACKBONES, trajectory_caption
 
     found = []
     code = "\n".join(line for line in _code(name).splitlines() if not line.lstrip().startswith("%"))
@@ -48,20 +66,29 @@ def _captions(name: str) -> list[str]:
                 or call.func.attr != "save"):
             continue
         caption = next((kw.value for kw in call.keywords if kw.arg == "caption"), None)
-        if isinstance(caption, ast.Constant) and isinstance(caption.value, str):
-            found.append(caption.value)
-        elif (isinstance(caption, ast.Call) and isinstance(caption.func, ast.Attribute)
-              and isinstance(caption.func.value, ast.Name) and caption.func.value.id == "continuation"
-              and caption.func.attr == "trajectory_caption"):
-            found.append(trajectory_caption("lgd" if "lgd" in name else "pd", "r2" if "lgd" in name else "roc_auc",
-                                             experiment=3 if name.startswith("3.") else 2))
+        assert caption is not None, f"{name}: absent caption"
+        if isinstance(caption, ast.Call) and ast.unparse(caption.func) == "continuation.trajectory_caption":
+            experiment = 3 if name.startswith("3.") else 2
+            tasks = ("pd", "lgd") if experiment == 3 else ("lgd" if "lgd" in name else "pd",)
+            found.append({trajectory_caption(task, "r2" if task == "lgd" else "roc_auc", experiment=experiment)
+                          for task in tasks})
         else:
-            raise AssertionError(f"{name}: absent or unvalidated generated caption")
+            found.append({_caption_for_backbone(caption, model) for model in BACKBONES})
     return found
 
 
 def _all_captions() -> dict[str, str]:
-    return {f"{nb}[{i}]": c for nb in NOTEBOOKS for i, c in enumerate(_captions(nb))}
+    return {f"{nb}[{i},{j}]": c for nb in NOTEBOOKS for i, variants in enumerate(_captions(nb))
+            for j, c in enumerate(sorted(variants))}
+
+
+def test_rendered_captions_match_their_notebook_source():
+    for name in NOTEBOOKS:
+        manifest = ROOT / "output CreditICL" / "figures" / name / "_figures.json"
+        if manifest.is_file():
+            valid = set().union(*_captions(name))
+            for entry in json.loads(manifest.read_text(encoding="utf-8")):
+                assert entry["caption"] in valid, f"{name}: stale caption for {entry['name']}"
 
 
 # -- one output root ---------------------------------------------------------

@@ -253,7 +253,7 @@ def plot_pd_base_rates(datasets: dict[str, Any]):
 
     fig, ax = plt.subplots(figsize=style.row_figsize(len(rows), per_row=0.20, base=1.15))
     ypos = np.arange(len(rows))
-    ax.barh(ypos, rates, color=style.TASK_COLOR["pd"], alpha=0.9, label="source positive-label rate")
+    ax.barh(ypos, rates, color=style.TASK_COLOR["pd"], alpha=0.9)
     # Value labels inside the bar when there is room, outside for short bars.
     for i, r in enumerate(rates):
         inside = r > 0.12
@@ -268,7 +268,6 @@ def plot_pd_base_rates(datasets: dict[str, Any]):
     ax.xaxis.set_major_formatter(mpl.ticker.PercentFormatter(1.0, decimals=0))
     ax.grid(axis="x")
     ax.grid(axis="y", visible=False)
-    style.legend_below(ax, ncol=2)
     return fig
 
 
@@ -309,7 +308,9 @@ def plot_shapes(datasets_by_task: dict[str, dict[str, Any]]):
     style.legend_below(ax, ncol=3)
     # Last: the labels need the final limits. Placed so that no two names collide — at one fixed
     # offset `lgd_lendingclub` sat on `hmeq` and `lgd_freddie` under a marker.
-    style.place_labels(ax, xs_all, ys_all, names, fontsize=style.PANEL_TEXT)
+    style.place_labels(ax, xs_all, ys_all, names, fontsize=style.PANEL_TEXT, background=True,
+                       preferred_offsets={"German Credit": (5, 14), "Vehicle Loan": (0, 15),
+                                          "Hackerearth": (0, -17), "LendingClub (LGD)": (0, 6)})
     return fig
 
 

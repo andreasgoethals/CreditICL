@@ -184,9 +184,8 @@ def diagnostic_datasets(track: str) -> tuple[list[str], list[str]]:
                        by_size[len(by_size) // 2][0]})
 
     credit = choose([(n, int(metadata[n].get("n_rows", 0)), int(metadata[n].get("n_features", 0))) for n in names])
-    # Numerical-regression probe: these anonymised columns previously overflowed
-    # the model's float32 scaler, despite passing a simple isfinite input check.
-    credit = sorted(set(credit) | {n for n in names if n.split(".")[-1] == "PropPD2"})
+    # Keep Loan Default Prediction in the numerical regression probe.
+    credit = sorted(set(credit) | (set(names) & {"0011.loan_default"}))
     ood = choose([(e.name, e.n_rows, e.n_features) for e in
                   list_ood_datasets("classification" if track == "pd" else "regression")])
     if track == "pd":
