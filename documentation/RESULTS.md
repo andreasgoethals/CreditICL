@@ -1,8 +1,23 @@
 # CreditICL results
 
-Read [All_Results.md](All_Results.md) for the final printed summaries from the executed notebooks.
-[CAPTIONS.md](CAPTIONS.md) lists the figures in notebook order and explains their units, controls
-and aggregation. Each figure's vector PDF and caption metadata are under [figures/](figures/).
+Read [All_Results.md](../output/All_Results.md) for the final printed summaries from the executed notebooks.
+[CAPTIONS.md](../output/CAPTIONS.md) lists the figures in notebook order and explains their units, controls
+and aggregation. Each figure's vector PDF and caption metadata are under the ignored `output/figures/` directory.
+
+## Reproduce an analysis version
+
+A batch consists of three files in an immutable version directory. The tables archive contains CSV and JSONL members. The evidence archive preserves the remaining analysis files, including receipts, failed logs and historical reports. The index records revision, names, original byte lengths, member hashes and separate archive hashes. Compare this index to a trusted source manifest before use.
+
+From a locked project environment, supply an already filtered, verified and quiescent input directory. Choose a new version for each publication. A producer can continue to use ordinary paths in a separate active campaign until the results have been verified and sealed.
+
+~~~powershell
+python -m src.utils.snapshot publish analysis-input output/snapshots/v1 --revision SOURCE_COMMIT
+python -m src.utils.snapshot verify output/snapshots/v1
+python -m src.utils.snapshot prepare output/snapshots/v1 v1
+$env:CREDITICL_ANALYSIS_VIEW = 'v1'
+~~~
+
+The last two steps create and select a fresh external analysis directory for consumers that expect files. Prepare once, then set the variable in each new notebook session. Keep this directory private and separate from training and validation. Clear the variable before starting a new campaign. To check a recovery copy, use `python -m src.utils.snapshot restore output/snapshots/v1 fresh-destination`. Existing destinations are refused. A failed stage is never published. Inspect failed stages before retrying into a fresh path.
 
 ## What establishes completion?
 

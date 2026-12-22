@@ -331,7 +331,7 @@ def _fake_exp0_tree(root: Path, *, resumed: bool = True) -> None:
     from src.utils.config import expand_with_seeds, load
     from src.utils.preflight import CHECK_SECTIONS, source_fingerprint, training_fingerprint
 
-    out = root / "output CreditICL"
+    out = root / "output"
     exp0 = out / "experiment_0"
     (exp0 / "report").mkdir(parents=True)
     (exp0 / "report" / "checks.json").write_text(json.dumps({
@@ -388,9 +388,9 @@ def test_the_verifier_passes_a_complete_experiment_0(tmp_path, capsys, footer):
     from src.validation.verify import FAIL, verify
 
     _fake_exp0_tree(tmp_path)
-    log = tmp_path / 'output CreditICL/experiment_0/logs/pretrain_pd_1.log'
+    log = tmp_path / 'output/experiment_0/logs/pretrain_pd_1.log'
     log.write_text(f'END status={footer}\n', encoding='utf-8')
-    v = verify(tmp_path / "output CreditICL")
+    v = verify(tmp_path / "output")
     fails = [item for item in v.items if item[0] == FAIL]
     assert not fails, fails
     assert "h per arm" in capsys.readouterr().out, "the cost extrapolation is printed"
@@ -400,7 +400,7 @@ def test_the_verifier_fails_when_the_forced_stop_never_happened(tmp_path):
     from src.validation.verify import FAIL, verify
 
     _fake_exp0_tree(tmp_path, resumed=False)
-    v = verify(tmp_path / "output CreditICL")
+    v = verify(tmp_path / "output")
     failed = {what for status, what, _ in v.items if status == FAIL}
     assert any("forced stop" in w for w in failed)
     assert any("resumed from a checkpoint" in w for w in failed)
@@ -410,7 +410,7 @@ def test_verifier_cannot_accept_a_receipt_with_a_missing_ood_result(tmp_path):
     from src.validation.verify import FAIL, verify
 
     _fake_exp0_tree(tmp_path)
-    root = tmp_path / "output CreditICL"
+    root = tmp_path / "output"
     next((root / "experiment_0" / "benchmark" / "ood").glob("*.csv")).unlink()
     v = verify(root)
     assert any(s == FAIL and "benchmark slot" in what for s, what, _ in v.items)
@@ -420,7 +420,7 @@ def test_verifier_rejects_completed_training_with_a_changed_recipe(tmp_path):
     from src.validation.verify import FAIL, verify
 
     _fake_exp0_tree(tmp_path)
-    root = tmp_path / "output CreditICL"
+    root = tmp_path / "output"
     path = next((root / "experiment_0" / "runs").glob("*/config.json"))
     cfg = json.loads(path.read_text(encoding="utf-8"))
     cfg["prior"]["credit_fraction"] = .75

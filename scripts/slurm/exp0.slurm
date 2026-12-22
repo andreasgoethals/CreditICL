@@ -31,7 +31,7 @@ export PYTHONHASHSEED=0
 export PYTORCH_CUDA_ALLOC_CONF="${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True}"
 EXP=0
 
-OUTPUT_ROOT="${VSC_DATA}/CreditICL/output CreditICL"   # = src.utils.paths.outputs_dir()
+OUTPUT_ROOT="${VSC_DATA}/CreditICL/output"   # = src.utils.paths.outputs_dir()
 LOGDIR="${OUTPUT_ROOT}/experiment_${EXP}/logs"
 mkdir -p "${LOGDIR}"
 TS=$(date +%Y%m%d_%H%M%S)

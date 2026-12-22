@@ -23,7 +23,10 @@ def main() -> None:
     parser.add_argument("segment", type=int)
     parser.add_argument("--limit", type=int, default=32)
     args = parser.parse_args()
-    run = expand_with_seeds(load(args.config))[args.index]
+    runs = expand_with_seeds(load(args.config))
+    if not 0 <= args.index < len(runs):
+        parser.error("Invalid run index")
+    run = runs[args.index]
     require_progress(json.loads(run_summary_path(run_name(run)).read_text(encoding="utf-8")),
                      args.segment, args.limit)
 

@@ -79,12 +79,20 @@ def main() -> int:
     for path, oid in index.items():
         if not path or (not args.staged and not (root / path).is_file()):
             continue
-        if path.startswith(".private-data/"):
-            print("A restricted configuration file is tracked.")
+        if (path.casefold().startswith((".private-data/", "docs/", ".runtime-build/", "output crediticl/"))
+                or (path.startswith("output/") and path not in {"output/All_Results.md", "output/CAPTIONS.md"})):
+            print("A private file or generated artifact is staged for publication.")
             failures += 1
             continue
         data = _git(root, "cat-file", "blob", oid) if args.staged else (root / path).read_bytes()
         checked += 1
+        if path.endswith(".ipynb"):
+            cells = json.loads(data.decode("utf-8-sig"))["cells"]
+            if any(mime.startswith("image/") or mime == "application/pdf"
+                   for cell in cells for record in [*cell.get("outputs", []), *cell.get("attachments", {}).values()]
+                   for mime in record.get("data", record)):
+                print("Notebook contains embedded figure data. Retain the full render privately.")
+                failures += 1
         try:
             matches = list(findings(path + "\n" + _decode(path, data), rules["columns"], rules["row_counts"]))
         except (UnicodeError, OSError, subprocess.CalledProcessError):

@@ -43,7 +43,7 @@ def test_failed_publish_does_not_remove_previous_working_checkpoint(tmp_path, mo
 
 @pytest.mark.parametrize("publication", ["valid", "missing", "corrupt"])
 def test_scratch_cleanup_only_removes_verified_copies(publication, tmp_path, monkeypatch):
-    scratch, permanent = tmp_path / "gpfs", tmp_path / "project" / "output CreditICL"
+    scratch, permanent = tmp_path / "gpfs", tmp_path / "project" / "output"
     permanent.mkdir(parents=True)
     job = scratch / "CreditICL" / "jobs" / "123"
     folder = job / "checkpoints" / "key"

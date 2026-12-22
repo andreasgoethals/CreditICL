@@ -16,4 +16,4 @@ cd "${VSC_DATA:?}/CreditICL"
 export PYTHONHASHSEED=0 PYTHONUNBUFFERED=1
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
 source scripts/slurm/_activate_env.sh
-python -m src.utils.deploy --run --record "output CreditICL/manifests/deploy-${SLURM_JOB_ID}.json"
+python -m src.utils.deploy --run --record "output/manifests/deploy-${SLURM_JOB_ID}.json"

@@ -29,7 +29,7 @@ if [[ -n "${CREDITICL_EXPECTED_COMMIT:-}" ]]; then
     git -C "$_repo" diff --quiet HEAD || { echo 'Tracked code changed since submission' >&2; return 1; }
 fi
 export CREDITICL_RUNTIME_IMAGE
-mkdir -p "$_repo/output CreditICL"
+mkdir -p "$_repo/output"
 # Use the host Python wrapper without changing the legacy environment or shell hooks.
 _wrappers="$_repo/.runtime-build/bin"
 mkdir -p "$_wrappers"

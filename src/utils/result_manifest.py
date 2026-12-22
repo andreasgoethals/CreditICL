@@ -15,12 +15,13 @@ from src.utils.atomic import write_text
 
 ANALYSIS_SUFFIXES = frozenset({'.csv', '.json', '.jsonl', '.log', '.out', '.err',
                                '.txt', '.md', '.pdf', '.ipynb', '.xml'})
-EXCLUDED_DIRECTORIES = frozenset({'checkpoints', 'prior_cache', 'data', 'runtimes'})
+EXCLUDED_DIRECTORIES = frozenset({'checkpoints', 'prior_cache', 'data', 'runtimes', 'weights', 'optimizer'})
 
 
 def analysis_manifest(inventory: dict) -> dict:
     """Allowlisted evidence with unchanged source hashes; reject ambiguous paths."""
     retained, excluded, seen = [], [], {}
+    folders = set()
     for member in inventory['members']:
         name = member['path']
         if (not isinstance(name, str) or not name
@@ -40,6 +41,10 @@ def analysis_manifest(inventory: dict) -> dict:
             if seen[key] != (name, size, digest):
                 raise ValueError(f'Conflicting local destination: {name}')
             continue
+        parents = {p.as_posix().casefold() for p in path.parents}
+        if key in folders or any(parent in seen for parent in parents):
+            raise ValueError(f'Conflicting file and directory: {name}')
+        folders.update(parents)
         seen[key] = name, size, digest
         parts = [p.casefold() for p in path.parts]
         owner = parts[0]
@@ -47,7 +52,13 @@ def analysis_manifest(inventory: dict) -> dict:
                      or re.fullmatch(r'experiment_[0-3]', owner)
                      or name in {'All_Results.md', 'CAPTIONS.md'})
         keep = (in_output and not EXCLUDED_DIRECTORIES.intersection(parts[:-1])
+                and not any(p.startswith('.') for p in parts)
                 and path.suffix.casefold() in ANALYSIS_SUFFIXES)
+        if not keep and re.fullmatch(
+                r"experiment_0/validation/[a-zA-Z0-9_-]+/report/(data|weights)/checks[.](json|md)", name):
+            keep = True
+        if name == 'README.md':
+            keep = True
         if keep:
             retained.append(dict(member))
         else:

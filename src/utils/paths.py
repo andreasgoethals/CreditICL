@@ -4,8 +4,8 @@ Same split CreditPFN uses, for the same reasons:
 
 | tier | path | what goes here | backed up | quota |
 |---|---|---|---|---|
-| **project staging** | `/lustre1/project/stg_00211` (`$VSC_PROJECT_LUSTRE1/stg_00211`) | the **big files**: datasets, released weights, and the big half of `output CreditICL/` (benchmark CSVs, our checkpoints, prior pools) | no | large (>=1 TB), low inode budget |
-| **personal data** | `$VSC_DATA` | the repo, plus the small half of `output CreditICL/`: job logs and run records | **yes** | 75 GiB, shared by every project - kept low |
+| **project staging** | Allocated PROJECT storage | the **big files**: datasets, released weights, and the big half of `output/` (benchmark CSVs, our checkpoints, prior pools) | no | large (>=1 TB), low inode budget |
+| **personal data** | `$VSC_DATA` | the repo, plus the small half of `output/`: job logs and run records | **yes** | 75 GiB, shared by every project - kept low |
 | scratch | `$VSC_SCRATCH` | working scratch only | no | 500 GiB, **purged after 30 days of no access** |
 
 Rules of thumb:
@@ -36,6 +36,8 @@ from __future__ import annotations
 
 import os
 import re
+import stat
+import time
 from pathlib import Path
 
 PROJECT_NAME = "CreditICL"
@@ -128,7 +130,7 @@ def _under(root: Path, *parts: str) -> Path:
 
 # -- the output tree -----------------------------------------------------------
 #
-#   output CreditICL/                       SMALL tier: the repo locally, $VSC_DATA/CreditICL on VSC
+#   output/                       SMALL tier: the repo locally, $VSC_DATA/CreditICL on VSC
 #       README.md                          what lives where (committed)
 #       All_Results.md, CAPTIONS.md        every notebook's text summary / figure captions
 #       figures/<notebook>/                every notebook's PDFs, one folder per notebook
@@ -141,7 +143,7 @@ def _under(root: Path, *parts: str) -> Path:
 #                                          progress.csv, telemetry.csv, weights.csv, logs/
 #           report/                        experiment_0 only: the checks job's report
 #
-#   output CreditICL/                       BIG tier: <staging>/CreditICL on VSC, the SAME tree
+#   output/                       BIG tier: <staging>/CreditICL on VSC, the SAME tree
 #       reference/benchmark/{pd,lgd,ood,receipts}   the models whose numbers do not depend on our
 #                                          prior (released TabICLv2 / TabPFN-3, CatBoost, linear),
 #                                          scored ONCE and read by every experiment
@@ -152,7 +154,7 @@ def _under(root: Path, *parts: str) -> Path:
 # Locally both tiers are the same folder. The released weights (TabICLv2, TabPFN-3) are not
 # output — they are a download — and stay in `pretrained_dir()`.
 
-OUTPUT_NAME = "output CreditICL"
+OUTPUT_NAME = "output"
 EXPERIMENTS = (0, 1, 2, 3)
 REFERENCE = "reference"
 #: The owner of a benchmark tag that names no experiment (an ad hoc evaluation).
@@ -204,11 +206,18 @@ def find_pretrained(path: str | Path) -> Path:
 def outputs_dir() -> Path:
     """THE root of what the code produces that is small. `$VSC_DATA` on VSC.
 
-    Named `output CreditICL` so a downloaded copy says which project it came from. Locally it
-    sits in the repo; on the cluster under `$VSC_DATA/CreditICL/`, the backed-up tier.
+    Locally it sits in the repo; on the cluster under `$VSC_DATA/CreditICL/`, the backed-up tier.
     """
     if on_vsc():
         return _under(data_root(), OUTPUT_NAME)
+    view = os.environ.get("CREDITICL_ANALYSIS_VIEW")
+    if view:
+        if "/" in view:
+            raise ValueError("Expected one analysis version")
+        root = checked_child(work_dir(), "analysis", view)
+        if not (root / ".verified.json").is_file() or _use_staging():
+            raise ValueError("Restore a verified local analysis view without staging overrides")
+        return root
     return REPO_ROOT / OUTPUT_NAME
 
 
@@ -230,7 +239,7 @@ def _check_experiment(exp: int | str) -> int:
 
 
 def experiment_dir(exp: int | str, *, big: bool = False) -> Path:
-    """`output CreditICL/experiment_<N>/` on the small tier, or its mirror on the big one."""
+    """`output/experiment_<N>/` on the small tier, or its mirror on the big one."""
     root = big_outputs_dir() if big else outputs_dir()
     number = _check_experiment(exp)
     result = root / f"experiment_{number}"
@@ -367,6 +376,8 @@ def notebook_output_root() -> Path:
         return destination
     if on_vsc():
         return experiment_dir(0) / "notebooks"
+    if os.environ.get("CREDITICL_ANALYSIS_VIEW"):
+        return REPO_ROOT / OUTPUT_NAME
     return outputs_dir()
 
 
@@ -377,7 +388,14 @@ def figures_root() -> Path:
 
 def figures_dir(notebook: str) -> Path:
     """One notebook's figures: `figures/<notebook>/`, whatever its chapter."""
-    return figures_root() / notebook
+    if not notebook or notebook in {".", ".."} or any(c in notebook for c in "/\\:"):
+        raise ValueError("Expected one notebook stem")
+    folder = figures_root() / notebook
+    if not on_vsc():
+        reject_links(folder)
+    elif folder.is_symlink() or folder.parent.is_symlink():
+        raise ValueError("Linked figure folder")
+    return folder
 
 
 def all_figure_dirs() -> list[Path]:
@@ -653,3 +671,104 @@ def describe() -> dict[str, str]:
         "outputs_dir": str(outputs_dir()),
         "big_outputs_dir": str(big_outputs_dir()),
     }
+
+
+def _relative_parts(name: str) -> tuple[str, ...]:
+    parts = tuple(name.split("/"))
+    if (
+        any(p in {"", ".", ".."} or p.endswith((" ", ".")) for p in parts)
+        or "\\" in name
+        or ":" in name
+    ):
+        raise ValueError("Use a relative identifier with / separators and no traversal.")
+    return parts
+
+
+def _contained(root: Path, *parts: str) -> Path:
+    for part in parts:
+        _relative_parts(part)
+    folder = root.joinpath(*parts)
+    if folder.resolve() != root.resolve().joinpath(*parts):
+        raise ValueError("Path escapes its location through a link.")
+    return folder
+
+
+def reject_links(path: Path) -> None:
+    for item in (path, *path.parents):
+        if os.path.lexists(item) and (
+            item.is_symlink()
+            or getattr(item.lstat(), "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+        ):
+            raise ValueError(f"Refusing linked path: {item}")
+
+
+def checked_child(root: Path, *parts: str) -> Path:
+    child = _contained(root, *parts)
+    reject_links(child)
+    return child
+
+
+def work_dir(*, claim: bool = False) -> Path:
+    """A local checkout owns one disjoint tree. Share the project-uv marker protocol."""
+    if on_vsc():
+        raise ValueError("Use VSC scratch and the PROJECT SIF on VSC.")
+    name = PROJECT_NAME
+    root = Path(
+        os.environ.get("PROJECT_WORK_DIR", Path.home() / "Project Work" / name)
+    ).expanduser()
+    if (
+        not root.is_absolute()
+        or ".." in root.parts
+        or root.is_relative_to(REPO_ROOT)
+        or REPO_ROOT.is_relative_to(root)
+        or root == Path.home() / "Project Work"
+        or any(p.casefold() == "_shared" for p in root.parts)
+    ):
+        raise ValueError("Choose an absolute, separate project work directory.")
+    marker = checked_child(root, ".project-root")
+    if any(
+        (p / ".git").exists()
+        or (
+            (p / ".project-root").exists()
+            and Path((p / ".project-root").read_text("utf-8").strip()) != REPO_ROOT
+        )
+        for p in root.parents
+    ):
+        raise ValueError("Do not nest work inside another project.")
+    # Check the marker after listing in case a simultaneous claim created the first entry.
+    if root.exists() and any(root.iterdir()) and not marker.exists():
+        raise ValueError("Refusing to claim nonempty unmanaged work directory.")
+    if claim and not marker.exists():
+        root.mkdir(parents=True, exist_ok=True)
+        try:
+            with marker.open("x", encoding="utf-8") as handle:
+                handle.write(str(REPO_ROOT) + "\n")
+        except FileExistsError:
+            pass  # Another invocation won the exclusive create. Verify its claim below.
+    if marker.exists():
+        reject_links(marker)
+        # A concurrent first use can briefly see the marker before its writer closes it.
+        for _ in range(10):
+            owner = marker.read_text("utf-8").strip()
+            if owner:
+                break
+            time.sleep(0.01)
+        if not owner or Path(owner) != REPO_ROOT:
+            raise ValueError("Work directory belongs to another checkout. Set PROJECT_WORK_DIR.")
+    return root
+
+
+def uv_cache_dir(work: Path) -> Path:
+    """One external package cache can serve unrelated, independently locked environments."""
+    default = Path.home() / "Project Work" / "_Shared" / "Package Cache" / "uv"
+    cache = Path(os.environ.get("UV_CACHE_DIR") or default).expanduser()
+    if not cache.is_absolute() or ".." in cache.parts:
+        raise ValueError("UV_CACHE_DIR must be an absolute path without traversal.")
+    reject_links(cache)
+    if any(cache.is_relative_to(p) or p.is_relative_to(cache) for p in (work, REPO_ROOT)):
+        raise ValueError("UV_CACHE_DIR must be separate from the checkout and project work.")
+    if any(
+        (p / ".git").exists() or (p / ".project-root").exists() for p in (cache, *cache.parents)
+    ):
+        raise ValueError("Keep UV_CACHE_DIR outside repositories and project work folders.")
+    return cache

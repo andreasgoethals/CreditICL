@@ -55,7 +55,13 @@ def training_implementation_fingerprint() -> str:
     signature = hashlib.sha256((_fingerprint(files) + "\0" + canonical).encode()).hexdigest()
     # The 37a0fba checkpoints predate canonical TOML hashing. Only the exact
     # reviewed source and settings reproduce this signature and its original ID.
-    if signature == "b0a292f0da5c8b04d677e6266b5f1b58ac60d9b376e08566681ac5826746d3a7":
+    # The second signature changes two output-path comments, Ruff discovery,
+    # OpenML in dev and Windows-only uv constraints. The VSC recipe and training
+    # operations are unchanged. Installed versions and source pins are bound below.
+    if signature in {
+        "b0a292f0da5c8b04d677e6266b5f1b58ac60d9b376e08566681ac5826746d3a7",
+        "5d807ff4d6b2494c3e9486ab6cd09057b3b4c7c1133d3f0e5e5e39a05adf7def",
+    }:
         return STANDARD_TARGET_IMPLEMENTATION
     return signature
 

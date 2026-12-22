@@ -7,7 +7,7 @@ import pytest
 from src.utils import atomic_output
 
 
-@pytest.mark.parametrize("format", ["json", "csv"])
+@pytest.mark.parametrize("format", ["json", "csv", "receipt"])
 @pytest.mark.parametrize("failure", ["transient", "persistent", "other"])
 def test_publication_retries_only_bounded_windows_locks(tmp_path, monkeypatch, format, failure):
     from src.eval.progress import atomic_json
@@ -30,7 +30,11 @@ def test_publication_retries_only_bounded_windows_locks(tmp_path, monkeypatch, f
     monkeypatch.setattr(atomic_output.os, "replace", locked)
     monkeypatch.setattr(atomic_output.time, "sleep", lambda _: None)
     def publish():
-        if format == "json":
+        if format == "receipt":
+            from src.utils.atomic import write_text
+
+            write_text(target, json.dumps({"new": 3}))
+        elif format == "json":
             atomic_json(target, {"new": 3})
         else:
             atomic_output.write_csv(pd.DataFrame({"new": [3]}), target)
@@ -38,11 +42,11 @@ def test_publication_retries_only_bounded_windows_locks(tmp_path, monkeypatch, f
     if failure == "transient":
         publish()
         assert len(attempts) == 3
-        actual = json.loads(target.read_text())["new"] if format == "json" else pd.read_csv(target).new.iloc[0]
+        actual = json.loads(target.read_text())["new"] if format != "csv" else pd.read_csv(target).new.iloc[0]
         assert actual == 3
     else:
         with pytest.raises(PermissionError):
             publish()
         assert len(attempts) == (5 if failure == "persistent" else 1)
         assert target.read_text() == "previous complete result"
-    assert not list(tmp_path.glob("*.tmp"))
+    assert list(tmp_path.iterdir()) == [target]

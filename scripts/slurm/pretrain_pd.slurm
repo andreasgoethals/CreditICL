@@ -56,7 +56,7 @@ export VARIANT="${VARIANT:-}"
 CONFIG="config/Exp${EXP}_PD${VARIANT:+_${VARIANT}}.yaml"
 export PYTORCH_CUDA_ALLOC_CONF="${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True}"
 
-OUTPUT_ROOT="${VSC_DATA}/CreditICL/output CreditICL"   # = src.utils.paths.outputs_dir()
+OUTPUT_ROOT="${VSC_DATA}/CreditICL/output"   # = src.utils.paths.outputs_dir()
 LOGDIR="${OUTPUT_ROOT}/experiment_${EXP}/logs"
 mkdir -p "${LOGDIR}"
 

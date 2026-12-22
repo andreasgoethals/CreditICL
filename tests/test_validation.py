@@ -153,7 +153,7 @@ def test_exp3_selection_receipts_do_not_change_code_but_any_recipe_edit_does(tmp
     template = "design: retention\nprior:\n  credit_fraction: 0.5\ntrain:\n  max_steps: 10000\n"
     file.write_text(template)
     original = source_fingerprint()
-    receipts = tmp_path / "output CreditICL" / "experiment_3" / "selection"
+    receipts = tmp_path / "output" / "experiment_3" / "selection"
     receipts.mkdir(parents=True)
     (receipts / "adapters.json").write_text('{"choices": {}}')
     assert source_fingerprint() == original

@@ -231,7 +231,7 @@ def test_storage_tiers_handle_spaces_and_atomic_writes():
     from src.validation.campaign import write_json
 
     for root in (paths.outputs_dir(), paths.big_outputs_dir()):
-        assert "output CreditICL" in str(root)
+        assert "output" in str(root)
         root.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix="exp0 probe ", dir=root) as directory:
             target = Path(directory) / "atomic write.json"

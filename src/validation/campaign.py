@@ -259,7 +259,7 @@ def check_junit(path: Path, *, mandatory: bool) -> dict:
         # checkout. Missing packages or newly skipped scientific tests are not.
         allowed = {
             ("tests.test_data_identity", "test_every_dataset_matches_tabpfncredit"):
-                "the TabPFNCredit project is not on this machine",
+                "no authorized TabPFNCredit baseline selected",
             ("tests.test_notebook_outputs", "test_every_saved_pdf_fits_the_a4_text_block"):
                 "no figures on disk; run python -m src.utils.run_notebooks",
         }

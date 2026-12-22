@@ -84,7 +84,7 @@ def _all_captions() -> dict[str, str]:
 
 def test_rendered_captions_match_their_notebook_source():
     for name in NOTEBOOKS:
-        manifest = ROOT / "output CreditICL" / "figures" / name / "_figures.json"
+        manifest = ROOT / "output" / "figures" / name / "_figures.json"
         if manifest.is_file():
             valid = set().union(*_captions(name))
             for entry in json.loads(manifest.read_text(encoding="utf-8")):
@@ -111,11 +111,11 @@ def test_everything_generated_lives_under_output():
 
 def test_no_superseded_output_directories_at_the_repo_root():
     """`res/`, `results/`, `figures/` and `logs/` were all output roots at some point.
-    Any of them reappearing means something is writing outside `output CreditICL/`."""
+    Any of them reappearing means something is writing outside `output/`."""
     for stale in ("res", "results", "figures", "logs"):
         assert not (ROOT / stale).exists(), (
             f"{stale}/ is back at the repo root — everything generated belongs under "
-            f"output CreditICL/. Check src/utils/paths.py."
+            f"output/. Check src/utils/paths.py."
         )
 
 
@@ -144,12 +144,13 @@ def test_benchmarks_checkpoints_and_pools_go_to_project_storage():
         importlib.reload(p)
 
 
-def test_official_notebook_pdfs_are_committed_and_other_artifacts_stay_ignored():
-    """A `figures/` rule without a leading slash previously matched `output/figures/` too
-    and ignored everything under it."""
-    gitignore = (ROOT / ".gitignore").read_text(encoding="utf-8")
-    assert "output CreditICL/**/*.pdf" in gitignore
-    assert "!output CreditICL/figures/**/*.pdf" in gitignore
+def test_only_reviewed_output_summaries_are_published():
+    rules = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+    assert "/output/*" in rules
+    assert {rule for rule in rules if rule.startswith("!/output/")} == {
+        "!/output/All_Results.md", "!/output/CAPTIONS.md"
+    }
+    gitignore = "\n".join(rules)
     for anchored in ("/figures/", "/results/", "/logs/", "/res/"):
         assert anchored in gitignore, (
             f"{anchored} must be anchored with a leading slash, or it also matches "
@@ -167,12 +168,12 @@ def test_figures_are_pdf_only():
     text = Path(figures.__file__).read_text(encoding="utf-8")
     assert 'format="pdf"' in text
     assert "png" not in text.lower(), "figures.py must not write a raster copy"
-    assert figures._OWNED == ("*.pdf", "_figures.json", "_stdout.txt")
+    assert figures._OWNED == ("[0-9][0-9]*_*.pdf", "_figures.json", "_stdout.txt")
 
 
 def test_no_png_is_produced_under_output():
     assert not list(paths.outputs_dir().rglob("*.png")), (
-        "a PNG appeared under output CreditICL/ — figures are PDF only"
+        "a PNG appeared under output/ — figures are PDF only"
     )
 
 
@@ -564,7 +565,7 @@ def test_retired_launchers_cannot_submit_old_pipelines(script):
     assert "exp0_cpu.slurm" in result.stderr and "run_experiment" in result.stderr
 
 
-@pytest.mark.parametrize("name", ["README.md", "notebooks/README.md", "output CreditICL/README.md"])
+@pytest.mark.parametrize("name", ["README.md", "notebooks/README.md", "documentation/RESULTS.md"])
 def test_public_guides_do_not_link_to_local_manuals(name):
     guide = (ROOT / name).read_text(encoding="utf-8")
     links = re.findall(r"\]\(<?([^)>]+)>?\)", guide)
@@ -572,5 +573,5 @@ def test_public_guides_do_not_link_to_local_manuals(name):
 
 
 def test_output_readme_survives_a_clean_campaign():
-    """The README is the only tracked output marker. Summaries are regenerated, not prerequisites."""
-    assert (ROOT / "output CreditICL" / "README.md").is_file()
+    """The output guide lives outside generated artifacts. Summaries are regenerated, not prerequisites."""
+    assert (ROOT / "documentation" / "RESULTS.md").is_file()

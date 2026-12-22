@@ -117,7 +117,7 @@ def test_accounting_classification_rejects_other_names_and_ids(monkeypatch):
 
 
 def test_local_exp2_reset_is_scoped_and_idempotent(tmp_path, monkeypatch):
-    root = tmp_path / 'output CreditICL'
+    root = tmp_path / 'output'
     monkeypatch.setattr(paths, 'outputs_dir', lambda: root)
     monkeypatch.setattr(paths, 'big_outputs_dir', lambda: root)
     monkeypatch.setattr(paths, 'on_vsc', lambda: False)

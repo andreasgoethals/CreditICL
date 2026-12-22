@@ -4,6 +4,8 @@ import os
 import tempfile
 from pathlib import Path
 
+from src.utils.atomic_output import replace_complete
+
 
 def write_text(path: Path, text: str) -> None:
     # Same-directory staging keeps replacement on one filesystem.
@@ -15,6 +17,6 @@ def write_text(path: Path, text: str) -> None:
             stream.write(text)
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(temporary, path)
+        replace_complete(temporary, path)
     finally:
         temporary.unlink(missing_ok=True)

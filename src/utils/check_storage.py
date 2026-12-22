@@ -118,6 +118,18 @@ def main() -> int:
             marker = "->" if parent == path else "  "
             print(f"  {marker} {str(parent):<58} {_describe(parent)}")
 
+        from src.utils.paths import reject_links
+
+        try:
+            if on_vsc():
+                if path.is_symlink():
+                    raise ValueError("Linked target")
+            else:
+                reject_links(path)
+        except ValueError:
+            print("  Linked storage path. Verify the physical destination before probing.")
+            broken.append(path)
+            continue
         if not path.exists():
             # A directory that does not exist yet is NOT a problem — the pipeline creates it
             # on first use. What matters is whether the nearest existing ancestor will let it.

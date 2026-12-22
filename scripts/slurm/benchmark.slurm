@@ -29,8 +29,8 @@
 #  valid receipt for this protocol. Pass FORCE_REFERENCE=1 to rescore deliberately.
 #
 #  Set TRACK=lgd or TRACK=pd. Logs go to $VSC_DATA; benchmark CSVs and checkpoints
-#  go to project storage. Both tiers use output CreditICL/experiment_<N>/ and
-#  output CreditICL/reference/. See docs/VSC.md.
+#  go to project storage. Both tiers use output/experiment_<N>/ and
+#  output/reference/. See docs/VSC.md.
 # =============================================================================
 #SBATCH --job-name=crediticl-bench
 #SBATCH --clusters=mindwell
@@ -68,7 +68,7 @@ VARIANT="${VARIANT:-}"
 CONFIG="config/Exp${EXP}_$(echo "$TRACK" | tr '[:lower:]' '[:upper:]')${VARIANT:+_${VARIANT}}.yaml"
 IDX="${SLURM_ARRAY_TASK_ID}"
 
-OUTPUT_ROOT="${VSC_DATA}/CreditICL/output CreditICL"   # = src.utils.paths.outputs_dir()
+OUTPUT_ROOT="${VSC_DATA}/CreditICL/output"   # = src.utils.paths.outputs_dir()
 LOGDIR="${OUTPUT_ROOT}/experiment_${EXP}/logs"
 mkdir -p "${LOGDIR}"
 

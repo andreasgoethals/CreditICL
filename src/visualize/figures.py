@@ -27,6 +27,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 
+from src.utils.atomic import write_text
 from src.utils.paths import figures_dir
 
 #: Vector already, but heatmaps and scatter clouds inside a PDF rasterise, so it still needs a
@@ -36,7 +37,7 @@ DPI = 300
 #: The only things ever deleted from a notebook's folder. Anything else a person put there
 #: survives: a cleaner that removes what it does not recognise eventually removes something
 #: irreplaceable.
-_OWNED = ("*.pdf", "_figures.json", "_stdout.txt")
+_OWNED = ("[0-9][0-9]*_*.pdf", "_figures.json", "_stdout.txt")
 
 MANIFEST = "_figures.json"
 
@@ -128,9 +129,7 @@ class FigureSaver:
         )
         # Rewritten after every figure, so a notebook that dies halfway still has a manifest
         # describing the figures it did produce.
-        manifest_path(self.notebook).write_text(
-            json.dumps(self.entries, indent=2), encoding="utf-8"
-        )
+        write_text(manifest_path(self.notebook), json.dumps(self.entries, indent=2))
         return path
 
     def summary(self) -> str:
@@ -154,7 +153,7 @@ def _slug(name: str) -> str:
 
 def _guard(path: Path, folder: Path) -> None:
     """Refuse to write outside this notebook's own folder — a `..` in a figure name would put a
-    generated file outside `output CreditICL/`, the one rule the layout rests on."""
+    generated file outside `output/`, the one rule the layout rests on."""
     if folder.resolve() != path.resolve().parent:
         raise ValueError(
             f"figure would be written to {path.resolve()}, outside {folder.resolve()}. "

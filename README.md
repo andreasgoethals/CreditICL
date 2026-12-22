@@ -5,8 +5,8 @@ datasets, and how much performance the models retain on other tasks. It studies 
 default (PD, binary classification) and loss given default (LGD, bounded regression) with two
 tabular foundation models, TabICLv2 and TabPFN-3.
 
-Read the [executed notebooks](notebooks/README.md), [numerical results](<output CreditICL/All_Results.md>)
-or [figure captions](<output CreditICL/CAPTIONS.md>). Research software by Andreas Goethals, KU Leuven.
+Read the [executed notebooks](notebooks/README.md), [numerical results](<output/All_Results.md>)
+or [figure captions](<output/CAPTIONS.md>). Research software by Andreas Goethals, KU Leuven.
 
 ## Experiments
 
@@ -63,40 +63,34 @@ PD14 defines a positive event as positive recorded loss. [PD13 source](https://w
 
 ## Local setup
 
-The project supports Python 3.11–3.12. Python 3.12 matches the development and cluster
-environment used for the study. In Windows PowerShell, run each command after the preceding
-one succeeds.
+Install Git, uv and Python 3.12. The local environment uses a checkout-specific directory
+outside the repository. The CUDA image has its own versioned build and validation process.
+Run these commands from PowerShell, checking each exit code before continuing.
 
 ~~~powershell
 git clone --recurse-submodules https://github.com/andreasgoethals/CreditICL.git
 cd CreditICL
-py -3.12 -m venv .CreditICL
-.\.CreditICL\Scripts\Activate.ps1
-python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-python -m pip install -e ".[dev,eval]"
-~~~
-
-The Slurm shell tests use Bash. If needed, expose the copy installed with Git for Windows.
-
-~~~powershell
-$creditIclGitRoot = Split-Path (Split-Path (Get-Command git).Source -Parent) -Parent
-$creditIclBashBin = Join-Path $creditIclGitRoot "bin"
-if (Test-Path (Join-Path $creditIclBashBin "bash.exe")) { $env:Path = "$creditIclBashBin;$env:Path" }
-~~~
-
-Run the local checks and regenerate the reports from the available analysis files.
-
-~~~powershell
+$py = (py -3.12 -c "import sys; print(sys.executable)")
 $env:PYTHONUTF8 = '1'
-$env:PYTHONIOENCODING = 'utf-8'
-python -m pytest -q
-$env:CREDITICL_DRAW_WORKERS = '1'
-python -m src.utils.run_notebooks
+$gitRoot = Split-Path (Split-Path (Get-Command git).Source -Parent) -Parent
+$env:Path = (Join-Path $gitRoot 'bin') + ';' + $env:Path
+& $py -B -m src.utils.dev paths
+& $py -B -m src.utils.dev sync --extra dev --python 3.12
+& $py -B -m src.utils.dev tree
+& $py -B -m src.utils.dev run --extra dev -- python -m pytest -q
 ~~~
 
-The notebook runner saves the executed cells, inline figures, PDF exports and captions.
-Model weights stay on the cluster. The analysis reports use the collected scores and logs,
-and the general notebooks use local inputs and seeded synthetic draws. [Output layout](<output CreditICL/README.md>)
+The default work folder is `~/Project Work/CreditICL`. Set `PROJECT_WORK_DIR` to a
+separate absolute folder for another checkout. The ownership marker prevents accidental
+reuse. The `check` command runs tests and Ruff checks. Routine commands require a current
+lock. After an intentional dependency change, regenerate it with
+`python -B -m src.utils.dev lock --python 3.12` and review the diff.
+
+To compare against an authorized baseline, set `CREDITICL_BASELINE_PROCESSED` to the directory containing its PD and LGD tables. Without it, the optional cross-project comparison is skipped.
+
+The public notebooks contain code and text results. Reproduction requires authorized
+data, a verified [analysis snapshot](documentation/RESULTS.md), and the [notebook steps](notebooks/README.md).
+Keep full rendered notebooks and PDF figures locally. Model weights stay on the cluster.
 
 ## Code and references
 

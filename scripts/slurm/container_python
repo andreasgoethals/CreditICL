@@ -62,7 +62,7 @@ if [[ "$_maintenance" == 1 ]]; then
     _checkout_mode=rw
 fi
 runner=(apptainer exec --cleanenv --pwd "$repo" --bind "$repo:$repo:$_checkout_mode"
-    --bind "$repo/output CreditICL:$repo/output CreditICL:rw"
+    --bind "$repo/output:$repo/output:rw"
     --bind "$assets:$assets:rw" --bind "$work:$work:rw"
     --bind "$work/passwd:/etc/passwd:ro" --bind "$work/group:/etc/group:ro")
 for name in VSC_SCRATCH_NODE VSC_SCRATCH_LUSTRE1 VSC_SCRATCH_GPFS1; do

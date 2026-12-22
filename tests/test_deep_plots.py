@@ -59,7 +59,7 @@ def test_intensity_reads_mild_from_the_narrow_range():
 
 
 def _run(arm):
-    """The arm's own folder, `output CreditICL/experiment_<N>/runs/<arm>/`."""
+    """The arm's own folder, `output/experiment_<N>/runs/<arm>/`."""
     from src.utils import paths
 
     folder = paths.run_dir(arm)

@@ -113,15 +113,20 @@ def main() -> None:
         parser.error('Execution requires explicit --run')
     if not os.environ.get('CREDITICL_EXPECTED_COMMIT'):
         parser.error('Freeze CREDITICL_EXPECTED_COMMIT before starting')
+    from src.utils.atomic import write_text
+
+    expected = os.environ["CREDITICL_EXPECTED_COMMIT"]
+    actual = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    if expected != actual:
+        parser.error("Deployment commit differs from the frozen revision")
     args.record.parent.mkdir(parents=True, exist_ok=True)
-    if args.record.exists():
-        raise FileExistsError('Preserve the previous deployment receipt; choose a new record')
     def save(value):
-        temp = args.record.with_suffix('.tmp')
-        temp.write_text(json.dumps(value, indent=2), encoding='utf-8')
-        temp.replace(args.record)
+        write_text(args.record, json.dumps(value, indent=2) + "\n")
     record = dict(status='RUNNING', commit=os.environ['CREDITICL_EXPECTED_COMMIT'],
                   submissions=str(args.record.parent / 'submissions' / args.record.stem))
+    # Claim the receipt before the first admission, even with simultaneous launchers.
+    with args.record.open("x", encoding="utf-8") as claim:
+        json.dump(record, claim)
     try:
         pipeline(record, save)
     except Exception as exc:

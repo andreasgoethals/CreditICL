@@ -41,6 +41,7 @@ dev = [
     "pytest-cov>=5.0",
     "ruff>=0.6",
     "ipykernel>=6.29",
+    "openml>=0.14",
 ]
 
 # OpenML prepares the out-of-domain cache on a connected machine. Compute nodes read it offline.
@@ -75,7 +76,6 @@ extend-exclude = [
     # name like this, so a bare `ruff check` would try to lint 340 MB of
     # site-packages. Both spellings listed to cover the rename.
     ".CreditICL",
-    "CreditICL",
     # Keep generated/vendored source and the historical template example intact.
     "src/models/nanotabiclv2.py",
     "src/train/_muon_vendored.py",
@@ -113,4 +113,21 @@ markers = [
     "slow: takes more than a few seconds (prior generation, training steps)",
     "gpu: requires CUDA; skipped on the local Windows dev machine",
     "vsc: mandatory GPU and real-input checks enabled only by Experiment 0 with --run-vsc",
+]
+
+# Preserve the Windows analysis stack. The VSC SIF has a separate CUDA recipe.
+[tool.uv]
+constraint-dependencies = [
+    "pyarrow==25.0.0 ; sys_platform == 'win32' and python_version == '3.12'",
+    "pillow==12.3.0 ; sys_platform == 'win32' and python_version == '3.12'",
+    "openml==0.15.1 ; sys_platform == 'win32' and python_version == '3.12'",
+    "ipykernel==7.3.0 ; sys_platform == 'win32' and python_version == '3.12'",
+    "transformers==5.19.0 ; sys_platform == 'win32' and python_version == '3.12'",
+    "xgboost==3.4.1 ; sys_platform == 'win32' and python_version == '3.12'",
+    "numpy==2.5.1 ; sys_platform == 'win32' and python_version == '3.12'",
+    "pandas==2.3.3 ; sys_platform == 'win32' and python_version == '3.12'",
+    "scipy==1.18.0 ; sys_platform == 'win32' and python_version == '3.12'",
+    "scikit-learn==1.9.0 ; sys_platform == 'win32' and python_version == '3.12'",
+    "matplotlib==3.11.1 ; sys_platform == 'win32' and python_version == '3.12'",
+    "torch==2.13.0 ; sys_platform == 'win32' and python_version == '3.12'",
 ]

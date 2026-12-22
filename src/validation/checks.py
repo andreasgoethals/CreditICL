@@ -5,7 +5,7 @@
     python -m src.validation.checks --quick          # skip the slow ones (training steps, benchmark fold)
 
 Each check is isolated — one failing never stops the others — and reports PASS, WARN or FAIL
-with the numbers behind it. The report goes to `output CreditICL/experiment_0/report/`
+with the numbers behind it. The report goes to `output/experiment_0/report/`
 (`checks.json`, `checks.md`); the exit code is 1 if anything FAILED. Nothing here trains an arm,
 writes a checkpoint an experiment reads, or touches a benchmark receipt.
 

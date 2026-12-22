@@ -4,7 +4,7 @@
     python -m src.utils.rename_output --apply  # apply it after jobs have stopped
 
 An updated checkout may already contain tracked files in the destination. Merge
-non-conflicting paths; preserve conflicting old files under legacy-output/output/.
+non-conflicting paths; preserve conflicting old files under legacy-output/output CreditICL/.
 The internal layout and recorded configs of historical runs stay unchanged.
 """
 
@@ -16,8 +16,21 @@ from pathlib import Path
 from src.utils import paths
 
 
+def _check_link(path: Path) -> None:
+    # VSC can have site-managed mount aliases above the physical project directory.
+    if paths.on_vsc():
+        if path.is_symlink():
+            raise ValueError(f"Linked output path: {path}")
+    else:
+        paths.reject_links(path)
+
+
 def plan_moves(source: Path, destination: Path) -> list[tuple[Path, Path]]:
     """Plan moves on one filesystem, refusing links and occupied archive paths."""
+    _check_link(source)
+    _check_link(destination)
+    if source == destination:
+        raise ValueError("Source and destination must differ")
     if source.is_symlink():
         raise ValueError(f"Expected a real output directory: {source}")
     if not source.exists():
@@ -30,6 +43,8 @@ def plan_moves(source: Path, destination: Path) -> list[tuple[Path, Path]]:
         raise ValueError(f"Expected a real output directory: {destination}")
     # Do not follow links into checkpoints, datasets, or another storage tier.
     entries = sorted(source.rglob("*"))
+    for entry in entries:
+        _check_link(entry)
     if any(p.is_symlink() for p in entries):
         raise ValueError(f"Symbolic link inside {source}; inspect before renaming")
     if not destination.exists():
@@ -54,6 +69,8 @@ def plan_moves(source: Path, destination: Path) -> list[tuple[Path, Path]]:
 
 def apply_moves(moves: list[tuple[Path, Path]], source: Path) -> None:
     for old, new in moves:
+        _check_link(old)
+        _check_link(new)
         if new.exists() or new.is_symlink():
             raise FileExistsError(f"Destination appeared since planning: {new}")
         new.parent.mkdir(parents=True, exist_ok=True)
@@ -76,7 +93,7 @@ def main(argv: list[str] | None = None) -> int:
                                          (paths.outputs_dir(), paths.big_outputs_dir())))
         plans = []
         for destination in destinations:
-            source = destination.parent / "output"
+            source = destination.parent / "output CreditICL"
             moves = plan_moves(source, destination)
             plans.append((source, destination, moves))
             print(f"{source} -> {destination}: {len(moves)} move(s)")

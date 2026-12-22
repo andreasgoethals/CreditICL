@@ -8,7 +8,7 @@
   // every import in every file until someone runs `pip install -e .`.
   // This project's venv. FORWARD slashes on purpose: a Windows backslash path here is
   // invalid JSON (\C and \S are not escapes) and silently breaks the whole file.
-  "python.defaultInterpreterPath": "${workspaceFolder}/.CreditICL/Scripts/python.exe",
+  "python.defaultInterpreterPath": "${env:USERPROFILE}/Project Work/CreditICL/.venv/Scripts/python.exe",
   "python.terminal.activateEnvironment": true,
 
   "python.analysis.extraPaths": ["."],
@@ -46,16 +46,19 @@
   },
   "search.exclude": {
     "tfm-library": true,
+    "vsc-library": true,
+    "output CreditICL": true,
     "output": true,
     "data": true,
     ".CreditICL": true
   },
-  "python.analysis.exclude": ["tfm-library", "output", "data"],
+  "python.analysis.exclude": ["tfm-library", "vsc-library", "output", "output CreditICL", "data", ".CreditICL"],
 
   // The submodule is READ-ONLY by rule. This makes the editor enforce what the rule asks,
   // so an accidental edit there is not even possible.
   "files.readonlyInclude": {
-    "tfm-library/**": true
+    "tfm-library/**": true,
+    "vsc-library/**": true
   },
 
   "files.eol": "\n",

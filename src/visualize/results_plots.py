@@ -1,7 +1,7 @@
 """Level-1 RESULTS visualisation: how the trained arms score on the real datasets.
 
-Reads the benchmark output — `output CreditICL/experiment_<N>/benchmark/<task>/results_<tag>.csv`
-and the shared `output CreditICL/reference/benchmark/<task>/`, one row per (dataset, model, seed,
+Reads the benchmark output — `output/experiment_<N>/benchmark/<task>/results_<tag>.csv`
+and the shared `output/reference/benchmark/<task>/`, one row per (dataset, model, seed,
 fold) written by `scripts/evaluate.py` — and turns it into the final-scores
 figures for `1.3_pd_results` / `1.4_lgd_results` (Exp1, `exp="exp1"`) and
 `2.3_pd_results` / `2.4_lgd_results` (Exp2, `exp="exp2"`).
@@ -223,7 +223,7 @@ def overall_ranking(track: str, exp: str = "exp1", metric: str | None = None):
     metric = metric or HEADLINE[track]
     style.apply()
     if df is None or metric not in df.columns:
-        return _placeholder(f"no benchmark results in output CreditICL/experiment_<N>/benchmark/{track}/ yet")
+        return _placeholder(f"no benchmark results in output/experiment_<N>/benchmark/{track}/ yet")
 
     from src.eval.selection import development_ranking
     agg = development_ranking(df, track, exp, metric)
@@ -487,7 +487,7 @@ def metric_grid(track: str, exp: str = "exp1", role: str | None = None):
         df = df if len(df) else None
     metrics = available_metrics(df) if df is not None else []
     if df is None or not metrics:
-        return _placeholder("no benchmark results in output CreditICL/ yet")
+        return _placeholder("no benchmark results in output/ yet")
     ncols = 3
     nrows = max(1, int(np.ceil(len(metrics) / ncols)))
     fig, axes = plt.subplots(nrows, ncols, figsize=style.grid_figsize(ncols, nrows, panel_ratio=0.7))

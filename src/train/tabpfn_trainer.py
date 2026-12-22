@@ -301,7 +301,7 @@ class TabPFNTrainer:
                  ckpt_dir: str | Path | None = None, log_dir: str | Path | None = None,
                  manifest_dir: str | Path | None = None):
         # REFUSE A WRONG CONFIG BEFORE TOUCHING THE DISK: an arm that cannot run must not leave an
-        # empty run folder behind (it did, 29-09-2026: `output CreditICL/_never_written`).
+        # empty run folder behind (it did, 29-09-2026: `output/_never_written`).
         tcfg = cfg.get("train", {}) or {}
         if (cfg.get("prior") or {}).get("encoding", "tabicl") != "raw":
             raise ValueError("TabPFN arms need prior.encoding: raw — TabPFN preprocesses the table "

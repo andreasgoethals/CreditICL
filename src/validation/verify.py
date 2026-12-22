@@ -1,12 +1,12 @@
-"""Did Experiment 0 work? Read the downloaded `output CreditICL/experiment_0/` and say so.
+"""Did Experiment 0 work? Read the downloaded `output/experiment_0/` and say so.
 
     python -m src.validation.verify              # the output tree in this repo
-    python -m src.validation.verify --root D:/x  # a downloaded copy elsewhere (the folder holding output CreditICL)
+    python -m src.validation.verify --root D:/x  # a downloaded copy elsewhere (the folder holding output)
 
 Every item is PASS, WARN or FAIL with the evidence, and the last section turns the measured
 speeds and sizes into estimates where the measured workload is comparable — GPU-hours, project storage, and whether
 a benchmark slot fits its walltime — the reason Experiment 0 runs the real protocol rather than a
-toy one. Reads only. Download both tiers into one `output CreditICL/` (docs/VSC.md §10): the small
+toy one. Reads only. Download both tiers into one `output/` (docs/VSC.md §10): the small
 one ($VSC_DATA: logs, run records, the checks report) and the big one WITHOUT its checkpoints
 (project storage: the benchmark CSVs and receipts).
 """
@@ -397,7 +397,7 @@ def _checkpoint_mb(report: Path) -> dict[tuple[str, str], float]:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--root", default=None, help="the folder that holds output CreditICL/")
+    ap.add_argument("--root", default=None, help="the folder that holds output/")
     args = ap.parse_args(argv)
     from src.utils.paths import OUTPUT_NAME, outputs_dir, big_outputs_dir
 

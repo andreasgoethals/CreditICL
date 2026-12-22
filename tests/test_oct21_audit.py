@@ -194,7 +194,7 @@ def test_portable_junit_accepts_only_named_expected_skips(tmp_path):
                 f'<testcase classname="{module}" name="{name}"><skipped message="{reason}"/></testcase>'
                 '<testcase classname="tests.test_anything" name="passed"/></testsuite>')
     path.write_text(xml("tests.test_data_identity", "test_every_dataset_matches_tabpfncredit[NOTSET]",
-                        "the TabPFNCredit project is not on this machine"))
+                        "no authorized TabPFNCredit baseline selected"))
     assert check_junit(path, mandatory=False)["skipped"] == 1
     path.write_text(xml("tests.test_equivalence", "test_recipe", "required dependency unavailable"))
     with pytest.raises(ValueError, match="unexpected skipped"):

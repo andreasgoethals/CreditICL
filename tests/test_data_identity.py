@@ -3,20 +3,21 @@
 The per-dataset recipes were developed and validated in the sibling project
 `1. TabPFN/TabPFNCredit`. Explicit CreditICL corrections have dedicated regressions;
 all other columns and targets must retain the baseline values.
-Where that project is on disk (a laptop), every dataset is compared; elsewhere (the cluster) the
+Set CREDITICL_BASELINE_PROCESSED to an authorized baseline directory for comparison. Otherwise the
 comparison is skipped and the storage round trip below still runs.
 """
 
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
 
-SIBLING = Path(__file__).resolve().parents[3] / "1. TabPFN" / "TabPFNCredit" / "data" / "processed"
+SIBLING = Path(os.environ["CREDITICL_BASELINE_PROCESSED"]) if os.environ.get("CREDITICL_BASELINE_PROCESSED") else None
 
 
 def test_integer_labelled_categories_survive_the_parquet_round_trip(tmp_path):
@@ -45,12 +46,14 @@ def test_two_values_that_print_alike_stay_two_categories():
 
 
 def _datasets():
-    if not SIBLING.is_dir():
+    if SIBLING is None:
         return []
+    if not SIBLING.is_dir():
+        raise ValueError("Selected baseline directory is unavailable")
     return [(t, d.name) for t in ("pd", "lgd") if (SIBLING / t).is_dir() for d in sorted((SIBLING / t).iterdir())]
 
 
-@pytest.mark.skipif(not SIBLING.is_dir(), reason="the TabPFNCredit project is not on this machine")
+@pytest.mark.skipif(SIBLING is None, reason="no authorized TabPFNCredit baseline selected")
 @pytest.mark.parametrize("task, dataset", _datasets())
 def test_every_dataset_matches_tabpfncredit(task, dataset):
     from src.data.dataset_registry import canonical_slug

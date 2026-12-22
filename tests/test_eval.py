@@ -222,7 +222,13 @@ def test_a_dataset_is_scored_fold_by_fold_with_every_row_once(monkeypatch):
 
 
 def test_all_baselines_registered():
-    assert set(BASELINES) == {"linear", "catboost", "tabpfn3", "tabiclv2"}
+    # Evaluation entry points may already have registered the optional checkpoint adapter.
+    external = {"linear", "catboost", "tabpfn3", "tabiclv2"}
+    assert set(BASELINES) - {"crediticl"} == external
+    if "crediticl" in BASELINES:
+        from src.eval.crediticl_baseline import CreditICLBaseline
+
+        assert BASELINES["crediticl"] is CreditICLBaseline
 
 
 def test_availability_report_explains_every_absence():
@@ -349,15 +355,16 @@ def test_tfm_wrapper_keeps_all_features_and_records_width():
 # -- one evaluation harness, shared by all three experiments -------------------
 
 
-def test_our_own_checkpoints_are_scorable_like_any_other_model():
+def test_our_own_checkpoints_are_scorable_like_any_other_model(monkeypatch):
     """The gap this closed: for a while nothing could score a checkpoint WE produced, so a
     finished run had no number attached to it. `CreditICLBaseline` puts our models in the same
     registry as CatBoost and TabPFN, which is what makes the comparison a single table."""
     from src.eval.baselines import BASELINES
     from src.eval.crediticl_baseline import register
 
+    monkeypatch.setitem(BASELINES, "crediticl", None)
     register()
-    assert "crediticl" in BASELINES, "our own models must be a registered baseline"
+    assert BASELINES["crediticl"] is not None, "our own models must be a registered baseline"
 
 
 def test_the_same_metrics_are_used_by_every_experiment():

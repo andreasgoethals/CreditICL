@@ -50,15 +50,15 @@ different questions. The former fixes the number of classes and disables statist
 The latter uses the production slot plan, native class counts and acceptance rules.
 
 Training and results notebooks read compact records. A filtered local copy is sufficient for
-analysis. Weights and optimizer states stay on VSC. [Analysis file layout](<../output CreditICL/README.md>)
+analysis. Weights and optimizer states stay on VSC. [Analysis file layout](<../documentation/RESULTS.md>)
 
-From the project environment, run all 12 notebooks or select the chapter or stems you need.
+After selecting a [verified analysis view](../documentation/RESULTS.md) in the project environment, run all 12 notebooks or select the chapter or stems you need.
 Use one draw worker to reproduce the saved Windows illustrations. Changing the worker count
 changes their random streams.
 
 ~~~powershell
 $env:CREDITICL_DRAW_WORKERS = '1'
-python -m src.utils.run_notebooks
+python -m src.utils.run_notebooks --workers 1 --timeout 7200
 ~~~
 
 ~~~powershell
@@ -67,10 +67,12 @@ python -m src.utils.run_notebooks --only 1.3 1.4
 ~~~
 
 Each notebook executes in a fresh kernel and ends with a printed summary in section order.
-The runner saves its executed cells and inline figures. Exported vector PDFs use the shared A4
+The runner saves full inline renders under ignored `output/executed/` and keeps text and execution counts
+in the source notebooks. To stage a review without updating the sources, set
+`CREDITICL_NOTEBOOK_OUTPUT_ROOT` to a fresh absolute directory. Publish only reviewed text outputs. Exported vector PDFs use the shared A4
 style and carry captions in the notebook's figure manifest. The two compiled reports provide
 the same results and captions for reading outside Jupyter.
-[Results](<../output CreditICL/All_Results.md>) · [Captions](<../output CreditICL/CAPTIONS.md>)
+[Results](<../output/All_Results.md>) · [Captions](<../output/CAPTIONS.md>)
 
 The figures use matched controls across training, signed effects and dataset-level variation.
 Examples of these choices in the pinned literature include TabICLv2 Figure 10, Real-TabPFN

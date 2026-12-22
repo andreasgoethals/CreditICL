@@ -38,7 +38,7 @@ def idle(isolated_output, monkeypatch):
 def test_gpu_reset_deletes_both_tiers_and_preserves_cpu_and_inputs(idle):
     generated, protected = [], []
     for project in {paths.outputs_dir().parent, paths.big_outputs_dir().parent}:
-        for output_name in (paths.OUTPUT_NAME, "output", "outputCreditICL", "output_CreditICL"):
+        for output_name in (paths.OUTPUT_NAME, "output CreditICL", "outputCreditICL", "output_CreditICL"):
             root = project / output_name
             for name in (f"validation/{ATTEMPT}/logs/credit-pd-3.log",
                          f"validation/{ATTEMPT}/checkpoints/probe/step-10.ckpt",

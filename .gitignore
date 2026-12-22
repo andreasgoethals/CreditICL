@@ -36,8 +36,8 @@ data/processed/**/*.npy
 data/processed/**/*.json
 
 # ---------------------------------------------------------------------------
-# Results belong under output CreditICL/. The rules below publish reports and
-# figures and keep the original run evidence in the persistent project store.
+# Results belong under output/. The rules below publish reports and
+# keep the original run evidence in the persistent project store.
 # Superseded top-level output names are ignored at the bottom of this file.
 # ---------------------------------------------------------------------------
 
@@ -62,9 +62,7 @@ venv/
 venv-*/
 env/
 ENV/
-# The project venv. `.CreditICL/` is the name we use: dotted, so it is hidden and
-# sorts with the other tool directories. `CreditICL/` (undotted) is kept ignored too
-# so the older layout can never be committed by accident during the switch.
+# Both legacy environments stay private during migration.
 .CreditICL/
 CreditICL/
 
@@ -87,7 +85,7 @@ core.log
 wandb/
 slurm-*.out
 slurm-*.err
-# Job logs live in the output tree (output CreditICL/<experiment>/logs/), so everything a run
+# Job logs live in the output tree (output/<experiment>/logs/), so everything a run
 # writes is in one place. The old top-level logs/ stays ignored so a stray write cannot be
 # committed.
 
@@ -108,54 +106,19 @@ desktop.ini
 # ---------------------------------------------------------------------------
 
 # ---------------------------------------------------------------------------
-# output CreditICL/ is the generated output root (src/utils/paths.py).
-# Track the output guide, compiled reports, notebook figure manifests and PDF figures.
-# Preserve raw scores, job logs, model weights and prior pools on PROJECT. Eligible
-# analysis files can be imported locally and stay out of Git.
-# ---------------------------------------------------------------------------
-output CreditICL/**/*.pdf
-!output CreditICL/figures/**/*.pdf
-output CreditICL/*/logs/
-output CreditICL/*/runs/
-output CreditICL/*/benchmark/
-output CreditICL/*/checkpoints/
-output CreditICL/*/report/
-output CreditICL/*/diagnostics/
-output CreditICL/*/validation/
-output CreditICL/*/storage_probe/
-output CreditICL/*/notebooks/
-output CreditICL/prior_cache/
-output CreditICL/logs/
-output CreditICL/locks/
-output CreditICL/adhoc/
-output CreditICL/**/*.ckpt
-output CreditICL/**/*.npy
-output CreditICL/**/*.npz
-output CreditICL/**/*.parquet
-output CreditICL/**/*.pkl
-output CreditICL/**/*.jsonl
-output CreditICL/**/_stdout.txt
-
-# Superseded top-level output locations, kept ignored so a stray write cannot be
-# committed. LEADING SLASH matters: a bare `figures/` matches at any depth and would
-# also swallow the figure folders inside output CreditICL/. `/output/` is the layout before
-# 29-09-2026 (one flat tree for every experiment); `/output_CreditICL/` the name until 30-09-2026.
-/output/
+# Only the two reviewed, generated documents belong in Git.
+/output/*
+!/output/All_Results.md
+!/output/CAPTIONS.md
+/output CreditICL/
 /output_CreditICL/
+/outputCreditICL/
 /logs/
 /res/
 /results/
 /figures/
-
-# Preserved September output after the root rename; never commit run artifacts.
-/output CreditICL/manifests/
-/output CreditICL/results/
-/output CreditICL/legacy-output/
-/outputCreditICL/
-
-# Runtime manifests and host entrypoint links; the image lives on PROJECT.
 /.runtime-build/
 /.private-data/
-
-# Maintainer manuals, deployment workflow and run records stay local.
 /docs/
+/AGENTS.md
+/CLAUDE.md

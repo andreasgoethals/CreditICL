@@ -309,8 +309,20 @@ def test_vsc_notebook_execution_keeps_publication_and_training_paths_separate(is
 def test_local_notebook_publishing_stays_in_place(tmp_path, monkeypatch):
     monkeypatch.setattr(rn, "on_vsc", lambda: False)
     monkeypatch.delenv("CREDITICL_NOTEBOOK_OUTPUT_ROOT", raising=False)
+    monkeypatch.setattr(rn, "notebooks_dir", lambda: tmp_path)
+    monkeypatch.setattr(rn, "notebook_output_root", lambda: tmp_path / "out")
     source = tmp_path / "source.ipynb"
-    assert rn.executed_notebook_path(source) == source
+    source.write_text("original")
+    text = {"output_type": "stream", "name": "stdout", "text": "OK"}
+    image = {"output_type": "display_data", "data": {"image/svg+xml": "plot"}}
+    executed = {"cells": [{"execution_count": 1, "outputs": [image, text]}]}
+    monkeypatch.setattr(rn, "_execute", lambda *a: (executed, "OK", ""))
+    monkeypatch.setattr(rn, "figures_dir", lambda name: tmp_path / "out" / name)
+    assert rn.run_one("source").ok
+    full = rn.executed_notebook_path(source)
+    assert full == tmp_path / "out" / "executed" / source.name
+    assert json.loads(full.read_text()) == executed
+    assert json.loads(source.read_text())["cells"] == [{"execution_count": 1, "outputs": [text]}]
 
 
 def test_the_runner_starts_every_kernel_with_the_training_hash_seed():

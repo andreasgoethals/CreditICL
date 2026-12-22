@@ -13,7 +13,7 @@
     python -m src.utils.clean_run --reset-exp0 --clean      CPU/GPU validation only, both tiers
     python -m src.utils.clean_run --reset-exp2 --clean      Exp2 runs/checkpoints and identified scratch jobs
 
-Clears the `output CreditICL/` tree (`src/utils/paths.py`) on BOTH storage tiers: the small
+Clears the `output/` tree (`src/utils/paths.py`) on BOTH storage tiers: the small
 half on `$VSC_DATA` (logs, run records, benchmark scores, figures) and, when asked, the big
 half on project storage (checkpoints, prior pools). Off-cluster both tiers are one folder.
 `--experiment N` limits all of it to `experiment_N/`.
@@ -90,7 +90,7 @@ def _safe_stale_path(path: Path, root: Path) -> bool:
         relative = path.relative_to(root)
     except ValueError:
         return False
-    if not relative.parts or {"checkpoints", "prior_cache"}.intersection(relative.parts):
+    if not relative.parts or {"checkpoints", "prior_cache", "snapshots", "history"}.intersection(relative.parts):
         return False
     if not path.resolve().is_relative_to(root.resolve()):
         return False
@@ -184,7 +184,7 @@ def reset_output(*, clean: bool = False) -> tuple[int, int]:
     # paths and aliased tiers cannot schedule a Slurm log for deletion twice.
     # The output roots themselves and all descendants still reject links.
     projects = {p.parent.resolve() for p in current}
-    output_names = (paths.OUTPUT_NAME, "output", "outputCreditICL", "output_CreditICL")
+    output_names = (paths.OUTPUT_NAME, "output CreditICL", "outputCreditICL", "output_CreditICL")
     archives = {"benchmark-results.zip", *(f"{name}.zip" for name in output_names)}
     for project in sorted(projects):
         notebook_root = project / "notebooks"
@@ -237,6 +237,8 @@ def reset_output(*, clean: bool = False) -> tuple[int, int]:
         project = original.parent.parent if legacy_run else original.parent
         if not root.is_relative_to(project.resolve()) or not root.is_dir():
             raise RuntimeError(f"Output root escaped its project: {original}")
+        if (root / "snapshots").exists() or (root / "history").exists():
+            raise RuntimeError("Preserve immutable snapshots before any output reset")
         roots_seen.add(root)
         inputs = [paths.datasets_dir(), paths.ood_cache_dir()]
         if not legacy_run:
@@ -353,7 +355,7 @@ def reset_exp2(*, clean: bool = False) -> tuple[int, int]:
     candidates: dict[Path, Path] = {}
     exp_roots = set()
     for project in sorted(projects):
-        for name in (paths.OUTPUT_NAME, "output", "outputCreditICL", "output_CreditICL"):
+        for name in (paths.OUTPUT_NAME, "output CreditICL", "outputCreditICL", "output_CreditICL"):
             output = project / name
             exp = output / "experiment_2"
             candidates[exp] = project
@@ -481,7 +483,7 @@ def _reset_exp0(*, clean: bool, gpu_only: bool) -> tuple[int, int]:
             if match:
                 candidates[item] = project
                 jobs.add(match[1])
-        for name in (paths.OUTPUT_NAME, "output", "outputCreditICL", "output_CreditICL"):
+        for name in (paths.OUTPUT_NAME, "output CreditICL", "outputCreditICL", "output_CreditICL"):
             exp = project / name / "experiment_0"
             for item in children(exp / "validation", project):
                 match = re.fullmatch(phase_pattern + r"_\d{8}T\d{6}Z_j(\d+)_[0-9a-f]{8}", item.name)
@@ -553,6 +555,10 @@ def protected_paths(*, checkpoints: bool = False, prior_cache: bool = False) -> 
     plain `--clean` walks; protecting them by path is what keeps them opt-in there too.
     """
     protected = [ood_cache_dir(), pretrained_dir()]
+    for root in (outputs_dir(), paths.big_outputs_dir()):
+        protected.extend([root / "snapshots", root / "history"])
+        if (root / ".verified.json").exists():
+            protected.append(root)
     if not checkpoints:
         protected.extend(checkpoint_roots())
     if not prior_cache:
