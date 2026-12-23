@@ -90,7 +90,8 @@ To compare against an authorized baseline, set `CREDITICL_BASELINE_PROCESSED` to
 
 The public notebooks contain code and text results. Reproduction requires authorized
 data, a verified [analysis snapshot](documentation/RESULTS.md), and the [notebook steps](notebooks/README.md).
-Keep full rendered notebooks and PDF figures locally. Model weights stay on the cluster.
+Running the notebooks locally saves inline figures directly in the same files under `notebooks/`.
+PDF exports stay under `output/figures/`. Model weights stay on the cluster.
 
 ## Code and references
 

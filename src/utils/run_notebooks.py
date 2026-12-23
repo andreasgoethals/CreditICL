@@ -8,7 +8,7 @@ Parallel runs backfill spare capacity and report running kernels every 30 second
 A partial run (`--only`) keeps every other notebook's block in `All_Results.md`.
 On VSC, executed copies, figures and summaries go under the current Experiment 0
 attempt's `notebooks/` directory; tracked publication artifacts stay unchanged.
-Local runs keep full notebooks under output/executed/ and publish only text to the source.
+Local runs save successful cells, printed results and inline figures directly in notebooks/.
 
     output/figures/<notebook>/*.pdf             written by the notebooks themselves
     output/CAPTIONS.md                           ONE file, all notebooks, notebook order
@@ -20,9 +20,8 @@ attributed to the wrong notebook.
 
 A REAL JUPYTER KERNEL, AND THE OUTPUTS ARE SAVED INTO THE NOTEBOOK: each notebook runs cell by
 cell in a fresh IPython kernel, exactly as *Run All* does, and every output — printed text,
-inline figures and errors — is captured. Publish successful text outputs only. Until 25-09-2026 the runner executed a flattened copy instead, which left the
-notebooks empty (a deviation from the template, made for that reason). `jupyter_client`, which
-comes with `ipykernel`, drives the kernel; nothing else is needed.
+inline figures and errors — is captured. Failed executions leave the previous notebook intact.
+A checkout-local Git filter keeps inline figures out of the published text.
 
 THE RUNNER DOES NOT SAVE FIGURES; each notebook does, through `FigureSaver`, so an interactive
 *Run All* produces exactly the same PDFs. The runner adds parallelism and the two documents.
@@ -56,8 +55,8 @@ from src.utils.paths import (
     all_results_path,
     captions_path,
     figures_dir,
-    notebooks_dir,
     notebook_output_root,
+    notebooks_dir,
     on_vsc,
     reject_links,
 )
@@ -252,26 +251,15 @@ def _execute(nb_path: Path, timeout: int) -> tuple[dict, str, str]:
 
 
 def executed_notebook_path(source: Path) -> Path:
-    """Keep the full inline render outside the tracked notebook tree."""
-    target = notebook_output_root() / "executed" / source.relative_to(notebooks_dir())
-    if not on_vsc():
-        reject_links(target)
+    """Run in place locally. Isolate VSC attempts and explicit review runs."""
+    relative = source.relative_to(notebooks_dir())
+    if on_vsc():
+        return notebook_output_root() / "executed" / relative
+    target = source
+    if os.environ.get("CREDITICL_NOTEBOOK_OUTPUT_ROOT"):
+        target = notebook_output_root() / "executed" / relative
+    reject_links(target)
     return target
-
-
-def publication_notebook(notebook: dict) -> dict:
-    """Preserve text and counts without embedding rendered figures in Git."""
-    cells = []
-    for cell in notebook["cells"]:
-        if "outputs" in cell:
-            outputs = [
-                record for record in cell["outputs"]
-                if not any(mime.startswith("image/") or mime == "application/pdf"
-                           for mime in record.get("data", {}))
-            ]
-            cell = {**cell, "outputs": outputs}
-        cells.append(cell)
-    return {**notebook, "cells": cells}
 
 
 def run_one(name: str, timeout: int = DEFAULT_TIMEOUT) -> NotebookResult:
@@ -297,9 +285,6 @@ def run_one(name: str, timeout: int = DEFAULT_TIMEOUT) -> NotebookResult:
     destination = executed_notebook_path(nb_path)
     destination.parent.mkdir(parents=True, exist_ok=True)
     write_text(destination, json.dumps(nb, ensure_ascii=False, indent=1) + "\n")
-    if not on_vsc() and not os.environ.get("CREDITICL_NOTEBOOK_OUTPUT_ROOT"):
-        public = publication_notebook(nb)
-        write_text(nb_path, json.dumps(public, ensure_ascii=False, indent=1) + "\n")
     write_text(out_dir / STDOUT_FILE, printed)
     return NotebookResult(name, True, time.time() - started, n_figs)
 

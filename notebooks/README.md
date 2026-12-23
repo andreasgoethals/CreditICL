@@ -101,9 +101,25 @@ kernel, repeated checkpoint plots read each verified analysis panel once. Keep
 that view immutable for the entire run. Live training results bypass this cache.
 
 Each notebook executes in a fresh kernel and ends with a printed summary in section order.
-The runner saves full inline renders under ignored `output/executed/` and keeps text and execution counts
-in the source notebooks. To stage a review without updating the sources, set
-`CREDITICL_NOTEBOOK_OUTPUT_ROOT` to a fresh absolute directory. Publish only reviewed text outputs. Exported vector PDFs use the shared A4
+A successful local run saves the full results, including inline figures, in the same
+`.ipynb` files you open under `notebooks/`. Failed executions leave the last successful
+notebook intact. VSC attempts use isolated storage. For an explicitly separate review,
+set `CREDITICL_NOTEBOOK_OUTPUT_ROOT` to a fresh absolute directory outside the checkout.
+
+### Publishing without embedded figures
+
+Git carries the reviewed source, execution counts and text results. For a fresh checkout,
+run `python -IB src/utils/notebook_filter.py --install` once from the project root using
+a stable Python interpreter. This installs a Git clean filter for this repository only.
+Reinstall after changing the filter or moving the checkout or interpreter. The filter
+removes figure outputs, errors and diagnostic streams from Git's copy when staging.
+The files open in Jupyter retain their plots. Checking out a different notebook revision
+can replace the local render, so rerun the notebook to see its figures again.
+
+Review the staged diff and run `python -m src.utils.check_publication --staged` before
+committing. The filter does not check the text for private data or remove attachments.
+
+Exported vector PDFs use the shared A4
 style and carry captions in the notebook's figure manifest. The two compiled reports provide
 the same results and captions for reading outside Jupyter.
 [Results](<../output/All_Results.md>) · [Captions](<../output/CAPTIONS.md>)

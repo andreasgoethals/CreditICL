@@ -195,7 +195,7 @@ References (tfm-library pin cbaff2f5fa0a6e910d7e7d1cd148437a3e0c217a):
 ```
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 1, PD; current benchmark protocol 9.
-Local notebook-code fingerprint: 87055c59abcead9585086c00fc19e5cebd7992b9b4e8fe07e80c6aa23d4c25a6.
+Local notebook-code fingerprint: 24df84134d6861cdfe109c2a82ec7700ddcde3c681452ea6e44bf98b6029bd67.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 2170; no model weights downloaded.
@@ -206,7 +206,7 @@ Final credit/OOD benchmarking is a separate completion gate; monitoring is not i
 A · PROVENANCE AND RUN COVERAGE
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 1, PD; current benchmark protocol 9.
-Local notebook-code fingerprint: 87055c59abcead9585086c00fc19e5cebd7992b9b4e8fe07e80c6aa23d4c25a6.
+Local notebook-code fingerprint: 24df84134d6861cdfe109c2a82ec7700ddcde3c681452ea6e44bf98b6029bd67.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 2170; no model weights downloaded.
@@ -248,7 +248,7 @@ Different synthetic-task losses do not rank downstream prediction quality.
 ```
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 1, LGD; current benchmark protocol 9.
-Local notebook-code fingerprint: 87055c59abcead9585086c00fc19e5cebd7992b9b4e8fe07e80c6aa23d4c25a6.
+Local notebook-code fingerprint: 24df84134d6861cdfe109c2a82ec7700ddcde3c681452ea6e44bf98b6029bd67.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 2170; no model weights downloaded.
@@ -259,7 +259,7 @@ Final credit/OOD benchmarking is a separate completion gate; monitoring is not i
 A · PROVENANCE AND RUN COVERAGE
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 1, LGD; current benchmark protocol 9.
-Local notebook-code fingerprint: 87055c59abcead9585086c00fc19e5cebd7992b9b4e8fe07e80c6aa23d4c25a6.
+Local notebook-code fingerprint: 24df84134d6861cdfe109c2a82ec7700ddcde3c681452ea6e44bf98b6029bd67.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 2170; no model weights downloaded.
@@ -301,7 +301,7 @@ Different synthetic-task losses do not rank downstream prediction quality.
 ```
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 1, PD; current benchmark protocol 9.
-Local notebook-code fingerprint: 87055c59abcead9585086c00fc19e5cebd7992b9b4e8fe07e80c6aa23d4c25a6.
+Local notebook-code fingerprint: 24df84134d6861cdfe109c2a82ec7700ddcde3c681452ea6e44bf98b6029bd67.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 2170; no model weights downloaded.
@@ -397,7 +397,7 @@ MicroFinance                       0.00008     -0.00271      -0.03727
 ```
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 1, LGD; current benchmark protocol 9.
-Local notebook-code fingerprint: 87055c59abcead9585086c00fc19e5cebd7992b9b4e8fe07e80c6aa23d4c25a6.
+Local notebook-code fingerprint: 24df84134d6861cdfe109c2a82ec7700ddcde3c681452ea6e44bf98b6029bd67.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 2170; no model weights downloaded.
@@ -505,7 +505,7 @@ PropLGD3               0.00388      0.00358      -0.07947
 ```
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 2, PD; current benchmark protocol 9.
-Local notebook-code fingerprint: 87055c59abcead9585086c00fc19e5cebd7992b9b4e8fe07e80c6aa23d4c25a6.
+Local notebook-code fingerprint: 24df84134d6861cdfe109c2a82ec7700ddcde3c681452ea6e44bf98b6029bd67.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 4300; no model weights downloaded.
@@ -515,7 +515,7 @@ Final credit/OOD benchmarking is a separate completion gate; monitoring is not i
 A · PROVENANCE AND RUN COVERAGE
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 2, PD; current benchmark protocol 9.
-Local notebook-code fingerprint: 87055c59abcead9585086c00fc19e5cebd7992b9b4e8fe07e80c6aa23d4c25a6.
+Local notebook-code fingerprint: 24df84134d6861cdfe109c2a82ec7700ddcde3c681452ea6e44bf98b6029bd67.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 4300; no model weights downloaded.
@@ -588,7 +588,7 @@ TabPFN-3 0.000001 -0.00012 -0.00028 -0.00050 -0.00214
 ```
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 2, LGD; current benchmark protocol 9.
-Local notebook-code fingerprint: 87055c59abcead9585086c00fc19e5cebd7992b9b4e8fe07e80c6aa23d4c25a6.
+Local notebook-code fingerprint: 24df84134d6861cdfe109c2a82ec7700ddcde3c681452ea6e44bf98b6029bd67.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 4300; no model weights downloaded.
@@ -598,7 +598,7 @@ Final credit/OOD benchmarking is a separate completion gate; monitoring is not i
 A · PROVENANCE AND RUN COVERAGE
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 2, LGD; current benchmark protocol 9.
-Local notebook-code fingerprint: 87055c59abcead9585086c00fc19e5cebd7992b9b4e8fe07e80c6aa23d4c25a6.
+Local notebook-code fingerprint: 24df84134d6861cdfe109c2a82ec7700ddcde3c681452ea6e44bf98b6029bd67.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 4300; no model weights downloaded.
@@ -671,7 +671,7 @@ TabPFN-3 0.000001  0.00672  0.00906  0.00335  0.00802
 ```
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 2, PD; current benchmark protocol 9.
-Local notebook-code fingerprint: 87055c59abcead9585086c00fc19e5cebd7992b9b4e8fe07e80c6aa23d4c25a6.
+Local notebook-code fingerprint: 24df84134d6861cdfe109c2a82ec7700ddcde3c681452ea6e44bf98b6029bd67.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 4300; no model weights downloaded.
@@ -952,7 +952,7 @@ Historical benchmark exposure remains disclosed; no rate, mixture or checkpoint 
 ```
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 2, LGD; current benchmark protocol 9.
-Local notebook-code fingerprint: 87055c59abcead9585086c00fc19e5cebd7992b9b4e8fe07e80c6aa23d4c25a6.
+Local notebook-code fingerprint: 24df84134d6861cdfe109c2a82ec7700ddcde3c681452ea6e44bf98b6029bd67.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 4300; no model weights downloaded.
@@ -1212,7 +1212,7 @@ Historical benchmark exposure remains disclosed; no rate, mixture or checkpoint 
 The design has 48 new runs plus 16 full-CPT controls reused from Experiment 2.
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 3, PD; current benchmark protocol 9.
-Local notebook-code fingerprint: 87055c59abcead9585086c00fc19e5cebd7992b9b4e8fe07e80c6aa23d4c25a6.
+Local notebook-code fingerprint: 24df84134d6861cdfe109c2a82ec7700ddcde3c681452ea6e44bf98b6029bd67.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 1510; no model weights downloaded.
@@ -1221,7 +1221,7 @@ Partial traces do not establish that a job is still running; absent output does 
 Final credit/OOD benchmarking is a separate completion gate; monitoring is not its substitute.
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 3, LGD; current benchmark protocol 9.
-Local notebook-code fingerprint: 87055c59abcead9585086c00fc19e5cebd7992b9b4e8fe07e80c6aa23d4c25a6.
+Local notebook-code fingerprint: 24df84134d6861cdfe109c2a82ec7700ddcde3c681452ea6e44bf98b6029bd67.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 1510; no model weights downloaded.

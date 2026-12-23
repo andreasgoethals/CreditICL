@@ -249,6 +249,7 @@ def test_end_to_end_a_notebook_saves_its_own_figure(isolated_output, monkeypatch
 
     nb_dir = isolated_output / "notebooks"
     monkeypatch.setattr(rn, "notebooks_dir", lambda: nb_dir)
+    monkeypatch.setattr(rn, "on_vsc", lambda: False)
     make_notebook(
         nb_dir / "smoke.ipynb",
         [
@@ -273,7 +274,7 @@ def test_end_to_end_a_notebook_saves_its_own_figure(isolated_output, monkeypatch
 
     # ...and the notebook FILE now holds the run: the inline figure and the printed summary.
     source = nb_dir / "smoke.ipynb"
-    assert json.loads(source.read_text(encoding="utf-8"))["cells"][0]["outputs"] == []
+    assert rn.executed_notebook_path(source) == source
     outputs = json.loads(rn.executed_notebook_path(source).read_text(encoding="utf-8"))["cells"][0]["outputs"]
     assert any("image/png" in o.get("data", {}) for o in outputs), "the figure is not in the notebook"
     assert any(o.get("name") == "stdout" and "SMOKE SUMMARY" in o["text"] for o in outputs)
@@ -311,7 +312,6 @@ def test_local_notebook_publishing_stays_in_place(tmp_path, monkeypatch):
     monkeypatch.setattr(rn, "on_vsc", lambda: False)
     monkeypatch.delenv("CREDITICL_NOTEBOOK_OUTPUT_ROOT", raising=False)
     monkeypatch.setattr(rn, "notebooks_dir", lambda: tmp_path)
-    monkeypatch.setattr(rn, "notebook_output_root", lambda: tmp_path / "out")
     source = tmp_path / "source.ipynb"
     source.write_text("original")
     text = {"output_type": "stream", "name": "stdout", "text": "OK"}
@@ -320,18 +320,39 @@ def test_local_notebook_publishing_stays_in_place(tmp_path, monkeypatch):
     monkeypatch.setattr(rn, "_execute", lambda *a: (executed, "OK", ""))
     monkeypatch.setattr(rn, "figures_dir", lambda name: tmp_path / "out" / name)
     assert rn.run_one("source").ok
-    full = rn.executed_notebook_path(source)
-    assert full == tmp_path / "out" / "executed" / source.name
-    assert json.loads(full.read_text()) == executed
-    assert json.loads(source.read_text())["cells"] == [{"execution_count": 1, "outputs": [text]}]
+    assert rn.executed_notebook_path(source) == source
+    assert json.loads(source.read_text()) == executed
+    assert not (tmp_path / "out" / "executed").exists()
+
+    # An explicit review run must still leave the working notebook untouched.
+    monkeypatch.setenv("CREDITICL_NOTEBOOK_OUTPUT_ROOT", str(tmp_path / "review"))
+    original = source.read_bytes()
+    executed["cells"][0]["execution_count"] = 2
+    assert rn.run_one("source").ok
+    assert source.read_bytes() == original
+    assert json.loads((tmp_path / "review" / "executed" / source.name).read_text()) == executed
+
+
+def test_git_filter_preserves_source_text_counts_and_local_figures():
+    from src.utils.notebook_filter import publication_notebook
+
+    text = {"output_type": "stream", "name": "stdout", "text": "OK"}
+    image = {"output_type": "display_data", "data": {"image/png": "local"}}
+    warning = {"output_type": "stream", "name": "stderr", "text": "local path"}
+    cell = {"source": ["plot()"], "execution_count": 1, "outputs": [image, warning, text]}
+    local = {"cells": [cell]}
+    public = publication_notebook(local)
+    assert public["cells"] == [{**cell, "outputs": [text]}]
+    assert publication_notebook(public) == public
+    assert local["cells"][0]["outputs"] == [image, warning, text]
 
 
 def test_the_runner_starts_every_kernel_with_the_training_hash_seed():
     """Upstream orders its feature groups by Python's string hash; training fixes the seed, and so
     must the notebooks, or their numbers move from one run to the next (30-09-2026)."""
-    from src.utils import run_notebooks
-
     from pathlib import Path
+
+    from src.utils import run_notebooks
 
     source = Path(run_notebooks.__file__).read_text(encoding="utf-8")
     assert run_notebooks.HASH_SEED == "0"
