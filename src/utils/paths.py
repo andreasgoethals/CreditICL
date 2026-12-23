@@ -34,9 +34,11 @@ scratch on Mindwell, publishing permanent, stopped and final checkpoints atomica
 
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 import stat
+import subprocess
 import time
 from pathlib import Path
 
@@ -708,14 +710,48 @@ def checked_child(root: Path, *parts: str) -> Path:
     return child
 
 
+def _checkout_workspace(base: Path) -> tuple[Path, Path | None]:
+    """Match project-uv for linked worktrees and builds inside registered work."""
+    project = base / PROJECT_NAME
+    main = None
+    if REPO_ROOT.is_relative_to(base):
+        if not REPO_ROOT.is_relative_to(project):
+            raise ValueError("Build checkouts must belong to this project.")
+    elif (REPO_ROOT / ".git").is_file():
+        common = Path(subprocess.check_output(
+            ["git", "-C", str(REPO_ROOT), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+            encoding="utf-8",
+        ).strip())
+        if common.name != ".git" or common.parent == REPO_ROOT:
+            raise ValueError("Cannot identify the main Git checkout.")
+        main = common.parent
+    else:
+        return project, None
+
+    marker = checked_child(project, ".project-root")
+    if not marker.is_file() or marker.stat().st_nlink != 1:
+        raise ValueError("Missing or shared parent project registration.")
+    owner = Path(marker.read_text("utf-8").strip())
+    if not owner.is_absolute() or not owner.is_dir() or owner == REPO_ROOT or owner.is_relative_to(base):
+        raise ValueError("Invalid parent project registration.")
+    reject_links(owner)
+    if main is not None and owner != main:
+        raise ValueError("Linked checkout belongs to another project.")
+    key = hashlib.sha256(os.path.normcase(str(REPO_ROOT)).encode()).hexdigest()[:12]
+    return checked_child(project, "checkouts", key), project
+
+
 def work_dir(*, claim: bool = False) -> Path:
-    """A local checkout owns one disjoint tree. Share the project-uv marker protocol."""
+    """One local environment per checkout. Only the package cache is shared."""
     if on_vsc():
         raise ValueError("Use VSC scratch and the PROJECT SIF on VSC.")
-    name = PROJECT_NAME
-    root = Path(
-        os.environ.get("PROJECT_WORK_DIR", Path.home() / "Project Work" / name)
-    ).expanduser()
+    base = Path.home() / "Project Work"
+    default, parent = _checkout_workspace(base)
+    root = Path(os.environ.get("PROJECT_WORK_DIR", default)).expanduser()
+    if parent is not None and root != default:
+        raise ValueError("Use the registered nested checkout directory.")
+    if parent is None and root.is_relative_to(base) and root != default:
+        raise ValueError("Use the registered CreditICL work directory.")
     if (
         not root.is_absolute()
         or ".." in root.parts
@@ -729,7 +765,8 @@ def work_dir(*, claim: bool = False) -> Path:
     if any(
         (p / ".git").exists()
         or (
-            (p / ".project-root").exists()
+            p != parent
+            and (p / ".project-root").exists()
             and Path((p / ".project-root").read_text("utf-8").strip()) != REPO_ROOT
         )
         for p in root.parents
@@ -747,6 +784,8 @@ def work_dir(*, claim: bool = False) -> Path:
             pass  # Another invocation won the exclusive create. Verify its claim below.
     if marker.exists():
         reject_links(marker)
+        if not marker.is_file() or marker.stat().st_nlink != 1:
+            raise ValueError("Unsafe work directory ownership marker.")
         # A concurrent first use can briefly see the marker before its writer closes it.
         for _ in range(10):
             owner = marker.read_text("utf-8").strip()

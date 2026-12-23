@@ -80,9 +80,23 @@ $env:Path = (Join-Path $gitRoot 'bin') + ';' + $env:Path
 & $py -B -m src.utils.dev run --extra dev -- python -m pytest -q
 ~~~
 
-The default work folder is `~/Project Work/CreditICL`. Set `PROJECT_WORK_DIR` to a
-separate absolute folder for another checkout. The ownership marker prevents accidental
-reuse. The `check` command runs tests and Ruff checks. Routine commands require a current
+The primary checkout owns `~/Project Work/CreditICL/.venv`. Its `.project-root` marker
+identifies the checkout. Registered Git worktrees and builds inside the project work
+folder use `checkouts/<path hash>/.venv` below the same work folder. Run the
+`paths` command first. Create each environment from the lock with copy mode.
+Only the uv package cache is shared. Never move an installed environment.
+
+On a workstation with `project-work`, start a foreground task from a registered
+checkout using `project-work run codex -- <absolute-python> -B <absolute-script>`.
+The script starts in disposable scratch. Read `PROJECT_REPO_ROOT` to locate the
+checkout and `PROJECT_RUN_DIR` for temporary work. Keep durable outputs outside
+scratch. The local launcher preserves the managed temporary paths. Inspect retained
+failure evidence before retiring it.
+
+Keep local secrets in ignored `.env` or `.env.*` files. Files ending in
+`.example`, `.sample` or `.template` remain reviewable and must use placeholders.
+
+The `check` command runs tests and Ruff checks. Routine commands require a current
 lock. After an intentional dependency change, regenerate it with
 `python -B -m src.utils.dev lock --python 3.12` and review the diff.
 
