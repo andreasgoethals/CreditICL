@@ -61,7 +61,7 @@ def target_stats(y: Any) -> dict[str, Any]:
         # The scale-invariant measures. Use these to compare priors.
         "frac_at_min": frac_at_min,
         "frac_at_max": frac_at_max,
-        "boundary_mass": frac_at_min + frac_at_max,
+        "boundary_mass": 1.0 if y_min == y_max else frac_at_min + frac_at_max,
         "has_atom_at_min": frac_at_min > threshold,
         "has_atom_at_max": frac_at_max > threshold,
         "n_distinct": n_distinct,
@@ -91,7 +91,7 @@ def summarise(stats_list: list[dict[str, Any]]) -> dict[str, Any]:
         "frac_at_max_mean": round(float(at_max.mean()), 4),
         "frac_at_min_p90": round(float(np.percentile(at_min, 90)), 4),
         "frac_at_max_p90": round(float(np.percentile(at_max, 90)), 4),
-        "boundary_mass_mean": round(float((at_min + at_max).mean()), 4),
+        "boundary_mass_mean": round(float(col("boundary_mass").mean()), 4),
         "tasks_with_any_atom": round(
             float(np.mean([s["has_atom_at_min"] or s["has_atom_at_max"] for s in stats_list])), 4
         ),

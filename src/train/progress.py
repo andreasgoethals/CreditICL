@@ -347,7 +347,6 @@ class ProgressTracker:
         log = get_logger()
         started = time.time()
         was_training = model.training
-        model.eval()
 
         row: dict[str, Any] = {
             "run_name": self.run_name,
@@ -366,6 +365,7 @@ class ProgressTracker:
         # now isolated, so a failure costs its own columns and nothing else.
         errors: list[str] = []
         try:
+            model.eval()
             for slug, ds in self._real_datasets():
                 short = slug.split(".", 1)[-1]
                 try:

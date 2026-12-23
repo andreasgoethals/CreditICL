@@ -167,7 +167,7 @@ def score_table(track, exp="exp1", *, domain="credit", role="holdout", subset="a
     part = frame.assign(identity=identities(frame))
     part["configuration"] = part.identity.str.replace(r"__s\d+$", "", regex=True)
     metrics = (("roc_auc", "log_loss", "brier") if track == "pd" else
-               ("r2", "crps", "boundary_mass_abs_err") if domain == "credit" else ("r2",))
+               ("r2", "crps", "boundary_mass_abs_err") if domain == "credit" else ("r2", "crps"))
     rows = []
     for name in sorted(part.configuration.unique(), key=_order):
         cells = part[part.configuration.eq(name)]
@@ -198,7 +198,7 @@ def contrast_table(track, exp="exp1", *, domain="credit", subset="all", referenc
     if domain == "ood":
         frame = _subset(frame, subset)
     metrics = metrics or (("roc_auc", "log_loss", "brier") if track == "pd" else
-                          ("r2", "crps", "boundary_mass_abs_err") if domain == "credit" else ("r2",))
+                          ("r2", "crps", "boundary_mass_abs_err") if domain == "credit" else ("r2", "crps"))
     rows = []
     for metric in metrics:
         for row in _table(frame, metric, track, reference=reference).itertuples():
@@ -303,12 +303,9 @@ def retention_frontier(track, exp="exp1", *, reference=False, subset="all"):
                              figsize=style.figsize(style.WIDTH_FULL, .64), sharex=True, sharey=True)
     for group, ax in zip(groups, axes[0]):
         rows = joined if group == "all" else joined[joined.configuration.str.contains("tabpfn3").eq(group == "tabpfn3")]
-        for row in rows.itertuples():
-            match = re.search(r"credit_fraction=([0-9p.]+)", row.configuration)
-            fraction = float(match.group(1).replace("p", "."))
-            fractions.add(fraction)
+        def draw_point(panel, row, fraction, xs, ys, group=group):
             color = style.credit_fraction_colour(fraction)
-            ax.errorbar(row.mean_difference_credit, row.mean_difference_ood,
+            panel.errorbar(row.mean_difference_credit, row.mean_difference_ood,
                     xerr=[[max(0, row.mean_difference_credit-row.ci_low_credit)],
                           [max(0, row.ci_high_credit-row.mean_difference_credit)]],
                     yerr=[[max(0, row.mean_difference_ood-row.ci_low_ood)],
@@ -316,14 +313,30 @@ def retention_frontier(track, exp="exp1", *, reference=False, subset="all"):
                         fmt=style.RATE_MARKERS[int(re.search(r"lr_index=(\d+)", row.configuration).group(1))] if "lr_index=" in row.configuration else style.credit_fraction_marker(fraction),
                         color=color, markersize=style.FRONTIER_MARKER,
                         label=_compact_label(row.configuration, group) if exp == "exp2" else style.prior_mix_label(fraction))
-            xs = dict(seed_differences(credit, row.configuration, row.control, metric))
-            ys = dict(seed_differences(ood, row.configuration, row.control, metric))
             for seed in sorted(set(xs) & set(ys)):
                 # Mean markers encode the rate; small seed points cannot reuse
                 # those shapes with a conflicting meaning in the same panel.
-                ax.scatter(xs[seed], ys[seed], color=color,
+                panel.scatter(xs[seed], ys[seed], color=color,
                            marker="." if exp == "exp2" else style.SEED_MARKERS[seed % 3],
                            s=style.SEED_POINT, alpha=.6)
+        detail = None
+        for row in rows.itertuples():
+            match = re.search(r"credit_fraction=([0-9p.]+)", row.configuration)
+            fraction = float(match.group(1).replace("p", "."))
+            fractions.add(fraction)
+            xs = dict(seed_differences(credit, row.configuration, row.control, metric))
+            ys = dict(seed_differences(ood, row.configuration, row.control, metric))
+            draw_point(ax, row, fraction, xs, ys)
+            if exp == "exp1" and not reference and subset == "all" and fraction in (.25, .50):
+                if detail is None:
+                    detail = ax.inset_axes([.13, .53, .42, .30])
+                    detail.set_title("25% and 50% credit · detail", fontsize=8)
+                    detail.tick_params(labelsize=7)
+                    for axis in (detail.xaxis, detail.yaxis):
+                        axis.set_major_locator(MaxNLocator(nbins=3, prune="both"))
+                    detail.axhline(0, color=style.MUTED, linestyle=":", lw=.8)
+                    detail.axvline(0, color=style.MUTED, linestyle=":", lw=.8)
+                draw_point(detail, row, fraction, xs, ys)
         ax.axhline(0, color=style.MUTED, linestyle=":")
         ax.axvline(0, color=style.MUTED, linestyle=":")
         title = f"Credit versus generality · {subset} OOD" if group == "all" else ("TabPFN-3" if group == "tabpfn3" else "TabICLv2")

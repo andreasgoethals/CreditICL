@@ -621,9 +621,9 @@ class TabPFNTrainer:
                                 backward_divisor = divisor
                         scaled = loss / len(usable) / backward_divisor
                         with sdpa_kernel_context():
-                            (self.scaler.scale(scaled) if self.scaler is not None else scaled).backward()
+                            (self.scaler.scale(scaled) if self.scaler is not None and not full_precision else scaled).backward()
                         total += float(loss.detach())
-                if self.scaler is not None:
+                if self.scaler is not None and not full_precision:
                     self.scaler.unscale_(self.optimizer)
                 flags = [torch.isfinite(p.grad).all() for p in params if p.grad is not None]
                 if not flags:
@@ -661,7 +661,7 @@ class TabPFNTrainer:
         if self.l2sp_alpha:
             with torch.no_grad():
                 for name, parameter in self.model.named_parameters():
-                    if parameter.requires_grad:
+                    if parameter.requires_grad and name in self._l2sp_ref:
                         difference = parameter.float() - self._l2sp_ref[name].float()
                         penalty += float(difference.square().sum()) * (self.l2sp_alpha / 2)
                         if parameter.grad is None:
@@ -684,7 +684,7 @@ class TabPFNTrainer:
             torch.nn.utils.clip_grad_norm_(params,
                                            self.grad_clip if self.grad_clip > 0 else float("inf"),
                                            error_if_nonfinite=True)
-        if self.scaler is not None:
+        if self.scaler is not None and not full_precision:
             self.scaler.step(self.optimizer)
             self.scaler.update()
         else:

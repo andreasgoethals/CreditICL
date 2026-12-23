@@ -207,8 +207,8 @@ def _walk(node: Any, prefix: str = "") -> list[tuple[str, list[Any]]]:
                         f"is meant to be literal data rather than a sweep — add {key!r} to "
                         "NO_EXPAND_EXACT in src/utils/config.py."
                     )
-                if key.endswith(NO_EXPAND_SUFFIX):
-                    # A nested range list: sweep over the ranges themselves.
+                if is_literal_list(key) and all(isinstance(v, list) for v in value):
+                    # A list of literal vectors sweeps over the vectors themselves.
                     found.append((path, value))
                 elif any(isinstance(v, (dict, list)) for v in value):
                     # Structural nesting, e.g. a list of blocks. Recurse into it.

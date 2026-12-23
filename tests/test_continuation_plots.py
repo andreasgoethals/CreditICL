@@ -76,6 +76,16 @@ def test_checkpoint_curves_show_fixed_rate_and_shared_released_reference(monkeyp
         assert len(ax.get_xticks(minor=True)) == 0
         assert len(ax.lines) == 5
         assert all(list(line.get_xdata()) == list(MILESTONES) for line in ax.lines[:-1])
+        ticks = ax.get_xticklabels()
+        assert [t.get_text() for t in ticks] == [f"{step:,}" for step in MILESTONES]
+        boxes = [t.get_window_extent() for t in ticks]
+        assert all(a.x1 < b.x0 for a, b in zip(boxes, boxes[1:]))
+        assert all(line.get_path_effects() for line in ax.lines[:-1])
+        assert not ax.lines[-1].get_path_effects()
+    assert [ax.get_xlabel() for ax in fig.axes[-2:]] == ["Optimizer updates"] * 2
+    assert not any(ax.get_xlabel() for ax in fig.axes[:-2])
+    legend = fig.legends[0].get_window_extent()
+    assert 0 <= legend.x0 < legend.x1 <= fig.bbox.width
     assert "Released weights (step 0)" in [t.get_text() for t in fig.legends[0].texts]
     plt.close(fig)
 
@@ -195,7 +205,7 @@ def test_reused_full_cpt_results_are_not_retention_intervention_evidence(monkeyp
 
 
 @pytest.mark.parametrize("experiment", [2, 3])
-def test_native_regression_crps_is_not_averaged_across_incompatible_units(monkeypatch, experiment):
+def test_crps_trajectories_keep_the_loss_fraction_scale(monkeypatch, experiment):
     requested = []
     def frames(*a, domain, **k):
         requested.append(domain)
@@ -206,7 +216,7 @@ def test_native_regression_crps_is_not_averaged_across_incompatible_units(monkey
     try:
         assert requested == ["credit"]
         assert len(fig.axes) == (2 if experiment == 2 else 3)
-        assert "different target units" in c.trajectory_caption("lgd", "crps", experiment=experiment)
+        assert "training-fold ranges" in c.trajectory_caption("lgd", "crps", experiment=experiment)
     finally:
         plt.close(fig)
 

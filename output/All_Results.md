@@ -30,13 +30,13 @@ PD: 14 datasets, 1,722,027 rows in public tables.
   Thomas: source positive-label rate 26.37%.
   Vehicle Loan: source positive-label rate 21.71%.
 LGD: 7 datasets, 21,629 rows in public tables.
-  Freddie Mac (LGD): mass at 0 11.42%; mass at 1 8.07%.
-  LendingClub (LGD): mass at 0 1.49%; mass at 1 0.32%.
-  PropLGD1: mass at 0 21.60%; mass at 1 51.95%.
-  PropLGD2: mass at 0 3.62%; mass at 1 3.71%.
-  PropLGD3: mass at 0 28.76%; mass at 1 5.62%.
-  PropLGD4: mass at 0 10.50%; mass at 1 11.94%.
-  PropLGD5: mass at 0 11.62%; mass at 1 15.99%.
+  Freddie Mac (LGD): mass within 1e-4 of 0 11.42%; mass within 1e-4 of 1 8.07%.
+  LendingClub (LGD): mass within 1e-4 of 0 1.49%; mass within 1e-4 of 1 0.32%.
+  PropLGD1: mass within 1e-4 of 0 21.60%; mass within 1e-4 of 1 51.95%.
+  PropLGD2: mass within 1e-4 of 0 3.62%; mass within 1e-4 of 1 3.71%.
+  PropLGD3: mass within 1e-4 of 0 28.76%; mass within 1e-4 of 1 5.62%.
+  PropLGD4: mass within 1e-4 of 0 10.50%; mass within 1e-4 of 1 11.94%.
+  PropLGD5: mass within 1e-4 of 0 11.62%; mass within 1e-4 of 1 15.99%.
 
 B · TABLE SIZE AND OBSERVATION
                       dataset task  retained  excluded prediction_time  grouped_split               timing_status
@@ -181,7 +181,7 @@ References (tfm-library pin cbaff2f5fa0a6e910d7e7d1cd148437a3e0c217a):
 ```
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 1, PD; current benchmark protocol 9.
-Local notebook-code fingerprint: a56d821352b5e80a6f6f8cd57e3293bc5f1fdcbd4907ceda372065f70c58d7fc.
+Local notebook-code fingerprint: 8d58761e1fc049b3d1631287fbf79e05386e39fa6a08884e6730ba6368240049.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 2170; no model weights downloaded.
@@ -192,7 +192,7 @@ Final credit/OOD benchmarking is a separate completion gate; monitoring is not i
 A · PROVENANCE AND RUN COVERAGE
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 1, PD; current benchmark protocol 9.
-Local notebook-code fingerprint: a56d821352b5e80a6f6f8cd57e3293bc5f1fdcbd4907ceda372065f70c58d7fc.
+Local notebook-code fingerprint: 8d58761e1fc049b3d1631287fbf79e05386e39fa6a08884e6730ba6368240049.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 2170; no model weights downloaded.
@@ -204,18 +204,18 @@ Four main mixtures: 0%, 25%, 50%, 100%; three seeds each.
 The 25% mixture is an extension approved after the initial 48-run campaign; six new runs bring the planned total to 54, preserving completed results.
 
 B · OPTIMISATION HEALTH
-exp1_pd__prior-credit_fraction=0__s0: 12500 updates recorded; last recorded training loss 0.48835.
-exp1_pd__prior-credit_fraction=0__s1: 12500 updates recorded; last recorded training loss 0.49661.
-exp1_pd__prior-credit_fraction=0__s2: 12500 updates recorded; last recorded training loss 0.49551.
-exp1_pd__prior-credit_fraction=0p25__s0: 12500 updates recorded; last recorded training loss 0.42261.
-exp1_pd__prior-credit_fraction=0p25__s1: 12500 updates recorded; last recorded training loss 0.43649.
-exp1_pd__prior-credit_fraction=0p25__s2: 12500 updates recorded; last recorded training loss 0.43321.
-exp1_pd__prior-credit_fraction=0p5__s0: 12500 updates recorded; last recorded training loss 0.36242.
-exp1_pd__prior-credit_fraction=0p5__s1: 12500 updates recorded; last recorded training loss 0.37033.
-exp1_pd__prior-credit_fraction=0p5__s2: 12500 updates recorded; last recorded training loss 0.36944.
-exp1_pd__prior-credit_fraction=1__s0: 12500 updates recorded; last recorded training loss 0.22901.
-exp1_pd__prior-credit_fraction=1__s1: 12500 updates recorded; last recorded training loss 0.23084.
-exp1_pd__prior-credit_fraction=1__s2: 12500 updates recorded; last recorded training loss 0.22695.
+exp1_pd__prior-credit_fraction=0__s0: 12500 updates recorded; last 100-update log mean loss 0.48835.
+exp1_pd__prior-credit_fraction=0__s1: 12500 updates recorded; last 100-update log mean loss 0.49661.
+exp1_pd__prior-credit_fraction=0__s2: 12500 updates recorded; last 100-update log mean loss 0.49551.
+exp1_pd__prior-credit_fraction=0p25__s0: 12500 updates recorded; last 100-update log mean loss 0.42261.
+exp1_pd__prior-credit_fraction=0p25__s1: 12500 updates recorded; last 100-update log mean loss 0.43649.
+exp1_pd__prior-credit_fraction=0p25__s2: 12500 updates recorded; last 100-update log mean loss 0.43321.
+exp1_pd__prior-credit_fraction=0p5__s0: 12500 updates recorded; last 100-update log mean loss 0.36242.
+exp1_pd__prior-credit_fraction=0p5__s1: 12500 updates recorded; last 100-update log mean loss 0.37033.
+exp1_pd__prior-credit_fraction=0p5__s2: 12500 updates recorded; last 100-update log mean loss 0.36944.
+exp1_pd__prior-credit_fraction=1__s0: 12500 updates recorded; last 100-update log mean loss 0.22901.
+exp1_pd__prior-credit_fraction=1__s1: 12500 updates recorded; last 100-update log mean loss 0.23084.
+exp1_pd__prior-credit_fraction=1__s2: 12500 updates recorded; last 100-update log mean loss 0.22695.
 
 C · DEVELOPMENT MONITORING
 Common monitored development datasets: german, gmsc, hackerearth, lendingclub, myhom, taiwan_creditcard.
@@ -234,7 +234,7 @@ Different synthetic-task losses do not rank downstream prediction quality.
 ```
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 1, LGD; current benchmark protocol 9.
-Local notebook-code fingerprint: a56d821352b5e80a6f6f8cd57e3293bc5f1fdcbd4907ceda372065f70c58d7fc.
+Local notebook-code fingerprint: 8d58761e1fc049b3d1631287fbf79e05386e39fa6a08884e6730ba6368240049.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 2170; no model weights downloaded.
@@ -245,7 +245,7 @@ Final credit/OOD benchmarking is a separate completion gate; monitoring is not i
 A · PROVENANCE AND RUN COVERAGE
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 1, LGD; current benchmark protocol 9.
-Local notebook-code fingerprint: a56d821352b5e80a6f6f8cd57e3293bc5f1fdcbd4907ceda372065f70c58d7fc.
+Local notebook-code fingerprint: 8d58761e1fc049b3d1631287fbf79e05386e39fa6a08884e6730ba6368240049.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 2170; no model weights downloaded.
@@ -257,18 +257,18 @@ Four main mixtures: 0%, 25%, 50%, 100%; three seeds each.
 The 25% mixture is an extension approved after the initial 48-run campaign; six new runs bring the planned total to 54, preserving completed results.
 
 B · OPTIMISATION HEALTH
-exp1_lgd__prior-credit_fraction=0__s0: 12500 updates recorded; last recorded training loss 0.067035.
-exp1_lgd__prior-credit_fraction=0__s1: 12500 updates recorded; last recorded training loss 0.066283.
-exp1_lgd__prior-credit_fraction=0__s2: 12500 updates recorded; last recorded training loss 0.065818.
-exp1_lgd__prior-credit_fraction=0p25__s0: 12500 updates recorded; last recorded training loss 0.11435.
-exp1_lgd__prior-credit_fraction=0p25__s1: 12500 updates recorded; last recorded training loss 0.11365.
-exp1_lgd__prior-credit_fraction=0p25__s2: 12500 updates recorded; last recorded training loss 0.11347.
-exp1_lgd__prior-credit_fraction=0p5__s0: 12500 updates recorded; last recorded training loss 0.15944.
-exp1_lgd__prior-credit_fraction=0p5__s1: 12500 updates recorded; last recorded training loss 0.16272.
-exp1_lgd__prior-credit_fraction=0p5__s2: 12500 updates recorded; last recorded training loss 0.16032.
-exp1_lgd__prior-credit_fraction=1__s0: 12500 updates recorded; last recorded training loss 0.25245.
-exp1_lgd__prior-credit_fraction=1__s1: 12500 updates recorded; last recorded training loss 0.25417.
-exp1_lgd__prior-credit_fraction=1__s2: 12500 updates recorded; last recorded training loss 0.25477.
+exp1_lgd__prior-credit_fraction=0__s0: 12500 updates recorded; last 100-update log mean loss 0.067035.
+exp1_lgd__prior-credit_fraction=0__s1: 12500 updates recorded; last 100-update log mean loss 0.066283.
+exp1_lgd__prior-credit_fraction=0__s2: 12500 updates recorded; last 100-update log mean loss 0.065818.
+exp1_lgd__prior-credit_fraction=0p25__s0: 12500 updates recorded; last 100-update log mean loss 0.11435.
+exp1_lgd__prior-credit_fraction=0p25__s1: 12500 updates recorded; last 100-update log mean loss 0.11365.
+exp1_lgd__prior-credit_fraction=0p25__s2: 12500 updates recorded; last 100-update log mean loss 0.11347.
+exp1_lgd__prior-credit_fraction=0p5__s0: 12500 updates recorded; last 100-update log mean loss 0.15944.
+exp1_lgd__prior-credit_fraction=0p5__s1: 12500 updates recorded; last 100-update log mean loss 0.16272.
+exp1_lgd__prior-credit_fraction=0p5__s2: 12500 updates recorded; last 100-update log mean loss 0.16032.
+exp1_lgd__prior-credit_fraction=1__s0: 12500 updates recorded; last 100-update log mean loss 0.25245.
+exp1_lgd__prior-credit_fraction=1__s1: 12500 updates recorded; last 100-update log mean loss 0.25417.
+exp1_lgd__prior-credit_fraction=1__s2: 12500 updates recorded; last 100-update log mean loss 0.25477.
 
 C · DEVELOPMENT MONITORING
 Common monitored development datasets: PropLGD1, PropLGD4, PropLGD5, lgd_lendingclub.
@@ -287,7 +287,7 @@ Different synthetic-task losses do not rank downstream prediction quality.
 ```
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 1, PD; current benchmark protocol 9.
-Local notebook-code fingerprint: a56d821352b5e80a6f6f8cd57e3293bc5f1fdcbd4907ceda372065f70c58d7fc.
+Local notebook-code fingerprint: 8d58761e1fc049b3d1631287fbf79e05386e39fa6a08884e6730ba6368240049.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 2170; no model weights downloaded.
@@ -373,7 +373,7 @@ Dataset bootstrap intervals are descriptive; training seeds/folds are not extra 
 ```
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 1, LGD; current benchmark protocol 9.
-Local notebook-code fingerprint: a56d821352b5e80a6f6f8cd57e3293bc5f1fdcbd4907ceda372065f70c58d7fc.
+Local notebook-code fingerprint: 8d58761e1fc049b3d1631287fbf79e05386e39fa6a08884e6730ba6368240049.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 2170; no model weights downloaded.
@@ -477,7 +477,7 @@ Dataset bootstrap intervals are descriptive; training seeds/folds are not extra 
 ```
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 2, PD; current benchmark protocol 9.
-Local notebook-code fingerprint: a56d821352b5e80a6f6f8cd57e3293bc5f1fdcbd4907ceda372065f70c58d7fc.
+Local notebook-code fingerprint: 8d58761e1fc049b3d1631287fbf79e05386e39fa6a08884e6730ba6368240049.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 4300; no model weights downloaded.
@@ -487,7 +487,7 @@ Final credit/OOD benchmarking is a separate completion gate; monitoring is not i
 A · PROVENANCE AND RUN COVERAGE
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 2, PD; current benchmark protocol 9.
-Local notebook-code fingerprint: a56d821352b5e80a6f6f8cd57e3293bc5f1fdcbd4907ceda372065f70c58d7fc.
+Local notebook-code fingerprint: 8d58761e1fc049b3d1631287fbf79e05386e39fa6a08884e6730ba6368240049.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 4300; no model weights downloaded.
@@ -504,38 +504,38 @@ Matched mixtures within each backbone; row/task budgets differ between backbones
 0% is an extra-training control, not a guarantee against forgetting.
 
 B · OPTIMISATION HEALTH
-exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=0__s0: 1500 updates recorded; last recorded training loss 0.44867.
-exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=0__s1: 1500 updates recorded; last recorded training loss 0.47138.
-exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=0p25__s0: 1500 updates recorded; last recorded training loss 0.40852.
-exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=0p25__s1: 1500 updates recorded; last recorded training loss 0.40298.
-exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=0p5__s0: 1500 updates recorded; last recorded training loss 0.3484.
-exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=0p5__s1: 1500 updates recorded; last recorded training loss 0.33991.
-exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=1__s0: 1500 updates recorded; last recorded training loss 0.21627.
-exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=1__s1: 1500 updates recorded; last recorded training loss 0.21636.
-exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=0__s0: 1500 updates recorded; last recorded training loss 0.47671.
-exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=0__s1: 1500 updates recorded; last recorded training loss 0.47132.
-exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=0p25__s0: 1500 updates recorded; last recorded training loss 0.40866.
-exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=0p25__s1: 1500 updates recorded; last recorded training loss 0.40307.
-exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=0p5__s0: 1500 updates recorded; last recorded training loss 0.34844.
-exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=0p5__s1: 1500 updates recorded; last recorded training loss 0.34002.
-exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=1__s0: 1500 updates recorded; last recorded training loss 0.21651.
-exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=1__s1: 1500 updates recorded; last recorded training loss 0.2166.
-exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=0__prior-credit_fraction=0__s0: 1500 updates recorded; last recorded training loss 0.4481.
-exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=0__prior-credit_fraction=0__s1: 1500 updates recorded; last recorded training loss 0.45044.
-exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=0__prior-credit_fraction=0p25__s0: 1500 updates recorded; last recorded training loss 0.38991.
-exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=0__prior-credit_fraction=0p25__s1: 1500 updates recorded; last recorded training loss 0.39268.
-exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=0__prior-credit_fraction=0p5__s0: 1500 updates recorded; last recorded training loss 0.33542.
-exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=0__prior-credit_fraction=0p5__s1: 1500 updates recorded; last recorded training loss 0.332.
-exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=0__prior-credit_fraction=1__s0: 1500 updates recorded; last recorded training loss 0.22849.
-exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=0__prior-credit_fraction=1__s1: 1500 updates recorded; last recorded training loss 0.22541.
-exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=1__prior-credit_fraction=0__s0: 1500 updates recorded; last recorded training loss 0.449.
-exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=1__prior-credit_fraction=0__s1: 1500 updates recorded; last recorded training loss 0.45135.
-exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=1__prior-credit_fraction=0p25__s0: 1500 updates recorded; last recorded training loss 0.39047.
-exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=1__prior-credit_fraction=0p25__s1: 1500 updates recorded; last recorded training loss 0.3931.
-exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=1__prior-credit_fraction=0p5__s0: 1500 updates recorded; last recorded training loss 0.33606.
-exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=1__prior-credit_fraction=0p5__s1: 1500 updates recorded; last recorded training loss 0.33227.
-exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=1__prior-credit_fraction=1__s0: 1500 updates recorded; last recorded training loss 0.22909.
-exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=1__prior-credit_fraction=1__s1: 1500 updates recorded; last recorded training loss 0.22563.
+exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=0__s0: 1500 updates recorded; last 100-update log mean loss 0.44867.
+exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=0__s1: 1500 updates recorded; last 100-update log mean loss 0.47138.
+exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=0p25__s0: 1500 updates recorded; last 100-update log mean loss 0.40852.
+exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=0p25__s1: 1500 updates recorded; last 100-update log mean loss 0.40298.
+exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=0p5__s0: 1500 updates recorded; last 100-update log mean loss 0.3484.
+exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=0p5__s1: 1500 updates recorded; last 100-update log mean loss 0.33991.
+exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=1__s0: 1500 updates recorded; last 100-update log mean loss 0.21627.
+exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=1__s1: 1500 updates recorded; last 100-update log mean loss 0.21636.
+exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=0__s0: 1500 updates recorded; last 100-update log mean loss 0.47671.
+exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=0__s1: 1500 updates recorded; last 100-update log mean loss 0.47132.
+exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=0p25__s0: 1500 updates recorded; last 100-update log mean loss 0.40866.
+exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=0p25__s1: 1500 updates recorded; last 100-update log mean loss 0.40307.
+exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=0p5__s0: 1500 updates recorded; last 100-update log mean loss 0.34844.
+exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=0p5__s1: 1500 updates recorded; last 100-update log mean loss 0.34002.
+exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=1__s0: 1500 updates recorded; last 100-update log mean loss 0.21651.
+exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=1__s1: 1500 updates recorded; last 100-update log mean loss 0.2166.
+exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=0__prior-credit_fraction=0__s0: 1500 updates recorded; last 100-update log mean loss 0.4481.
+exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=0__prior-credit_fraction=0__s1: 1500 updates recorded; last 100-update log mean loss 0.45044.
+exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=0__prior-credit_fraction=0p25__s0: 1500 updates recorded; last 100-update log mean loss 0.38991.
+exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=0__prior-credit_fraction=0p25__s1: 1500 updates recorded; last 100-update log mean loss 0.39268.
+exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=0__prior-credit_fraction=0p5__s0: 1500 updates recorded; last 100-update log mean loss 0.33542.
+exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=0__prior-credit_fraction=0p5__s1: 1500 updates recorded; last 100-update log mean loss 0.332.
+exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=0__prior-credit_fraction=1__s0: 1500 updates recorded; last 100-update log mean loss 0.22849.
+exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=0__prior-credit_fraction=1__s1: 1500 updates recorded; last 100-update log mean loss 0.22541.
+exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=1__prior-credit_fraction=0__s0: 1500 updates recorded; last 100-update log mean loss 0.449.
+exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=1__prior-credit_fraction=0__s1: 1500 updates recorded; last 100-update log mean loss 0.45135.
+exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=1__prior-credit_fraction=0p25__s0: 1500 updates recorded; last 100-update log mean loss 0.39047.
+exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=1__prior-credit_fraction=0p25__s1: 1500 updates recorded; last 100-update log mean loss 0.3931.
+exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=1__prior-credit_fraction=0p5__s0: 1500 updates recorded; last 100-update log mean loss 0.33606.
+exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=1__prior-credit_fraction=0p5__s1: 1500 updates recorded; last 100-update log mean loss 0.33227.
+exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=1__prior-credit_fraction=1__s0: 1500 updates recorded; last 100-update log mean loss 0.22909.
+exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=1__prior-credit_fraction=1__s1: 1500 updates recorded; last 100-update log mean loss 0.22563.
 
 C · DEVELOPMENT MONITORING
 Common monitored development datasets: german, gmsc, hackerearth, lendingclub, myhom, taiwan_creditcard.
@@ -561,7 +561,7 @@ TabPFN-3 0.000001 -0.00012 -0.00028 -0.00050 -0.00214
 ```
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 2, LGD; current benchmark protocol 9.
-Local notebook-code fingerprint: a56d821352b5e80a6f6f8cd57e3293bc5f1fdcbd4907ceda372065f70c58d7fc.
+Local notebook-code fingerprint: 8d58761e1fc049b3d1631287fbf79e05386e39fa6a08884e6730ba6368240049.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 4300; no model weights downloaded.
@@ -571,7 +571,7 @@ Final credit/OOD benchmarking is a separate completion gate; monitoring is not i
 A · PROVENANCE AND RUN COVERAGE
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 2, LGD; current benchmark protocol 9.
-Local notebook-code fingerprint: a56d821352b5e80a6f6f8cd57e3293bc5f1fdcbd4907ceda372065f70c58d7fc.
+Local notebook-code fingerprint: 8d58761e1fc049b3d1631287fbf79e05386e39fa6a08884e6730ba6368240049.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 4300; no model weights downloaded.
@@ -588,38 +588,38 @@ Matched mixtures within each backbone; row/task budgets differ between backbones
 0% is an extra-training control, not a guarantee against forgetting.
 
 B · OPTIMISATION HEALTH
-exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=0__s0: 1500 updates recorded; last recorded training loss 0.062619.
-exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=0__s1: 1500 updates recorded; last recorded training loss 0.064374.
-exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=0p25__s0: 1500 updates recorded; last recorded training loss 0.10929.
-exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=0p25__s1: 1500 updates recorded; last recorded training loss 0.1114.
-exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=0p5__s0: 1500 updates recorded; last recorded training loss 0.15668.
-exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=0p5__s1: 1500 updates recorded; last recorded training loss 0.1558.
-exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=1__s0: 1500 updates recorded; last recorded training loss 0.24779.
-exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=1__s1: 1500 updates recorded; last recorded training loss 0.24819.
-exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=0__s0: 1500 updates recorded; last recorded training loss 0.062631.
-exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=0__s1: 1500 updates recorded; last recorded training loss 0.064381.
-exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=0p25__s0: 1500 updates recorded; last recorded training loss 0.10932.
-exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=0p25__s1: 1500 updates recorded; last recorded training loss 0.11144.
-exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=0p5__s0: 1500 updates recorded; last recorded training loss 0.15677.
-exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=0p5__s1: 1500 updates recorded; last recorded training loss 0.15587.
-exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=1__s0: 1500 updates recorded; last recorded training loss 0.248.
-exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=1__s1: 1500 updates recorded; last recorded training loss 0.2484.
-exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=0__prior-credit_fraction=0__s0: 1500 updates recorded; last recorded training loss 0.35174.
-exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=0__prior-credit_fraction=0__s1: 1500 updates recorded; last recorded training loss 2.0839e+13.
-exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=0__prior-credit_fraction=0p25__s0: 1500 updates recorded; last recorded training loss 0.64678.
-exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=0__prior-credit_fraction=0p25__s1: 1500 updates recorded; last recorded training loss 1.1909e+13.
-exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=0__prior-credit_fraction=0p5__s0: 1500 updates recorded; last recorded training loss 0.94145.
-exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=0__prior-credit_fraction=0p5__s1: 1500 updates recorded; last recorded training loss 1.1909e+13.
-exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=0__prior-credit_fraction=1__s0: 1500 updates recorded; last recorded training loss 1.5139.
-exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=0__prior-credit_fraction=1__s1: 1500 updates recorded; last recorded training loss 1.5537.
-exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=1__prior-credit_fraction=0__s0: 1500 updates recorded; last recorded training loss 0.3447.
-exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=1__prior-credit_fraction=0__s1: 1500 updates recorded; last recorded training loss 2.0839e+13.
-exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=1__prior-credit_fraction=0p25__s0: 1500 updates recorded; last recorded training loss 0.6327.
-exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=1__prior-credit_fraction=0p25__s1: 1500 updates recorded; last recorded training loss 1.1909e+13.
-exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=1__prior-credit_fraction=0p5__s0: 1500 updates recorded; last recorded training loss 0.92359.
-exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=1__prior-credit_fraction=0p5__s1: 1500 updates recorded; last recorded training loss 1.1909e+13.
-exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=1__prior-credit_fraction=1__s0: 1500 updates recorded; last recorded training loss 1.5024.
-exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=1__prior-credit_fraction=1__s1: 1500 updates recorded; last recorded training loss 1.5405.
+exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=0__s0: 1500 updates recorded; last 100-update log mean loss 0.062619.
+exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=0__s1: 1500 updates recorded; last 100-update log mean loss 0.064374.
+exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=0p25__s0: 1500 updates recorded; last 100-update log mean loss 0.10929.
+exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=0p25__s1: 1500 updates recorded; last 100-update log mean loss 0.1114.
+exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=0p5__s0: 1500 updates recorded; last 100-update log mean loss 0.15668.
+exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=0p5__s1: 1500 updates recorded; last 100-update log mean loss 0.1558.
+exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=1__s0: 1500 updates recorded; last 100-update log mean loss 0.24779.
+exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=1__s1: 1500 updates recorded; last 100-update log mean loss 0.24819.
+exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=0__s0: 1500 updates recorded; last 100-update log mean loss 0.062631.
+exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=0__s1: 1500 updates recorded; last 100-update log mean loss 0.064381.
+exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=0p25__s0: 1500 updates recorded; last 100-update log mean loss 0.10932.
+exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=0p25__s1: 1500 updates recorded; last 100-update log mean loss 0.11144.
+exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=0p5__s0: 1500 updates recorded; last 100-update log mean loss 0.15677.
+exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=0p5__s1: 1500 updates recorded; last 100-update log mean loss 0.15587.
+exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=1__s0: 1500 updates recorded; last 100-update log mean loss 0.248.
+exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=1__s1: 1500 updates recorded; last 100-update log mean loss 0.2484.
+exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=0__prior-credit_fraction=0__s0: 1500 updates recorded; last 100-update log mean loss 0.35174.
+exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=0__prior-credit_fraction=0__s1: 1500 updates recorded; last 100-update log mean loss 2.0839e+13.
+exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=0__prior-credit_fraction=0p25__s0: 1500 updates recorded; last 100-update log mean loss 0.64678.
+exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=0__prior-credit_fraction=0p25__s1: 1500 updates recorded; last 100-update log mean loss 1.1909e+13.
+exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=0__prior-credit_fraction=0p5__s0: 1500 updates recorded; last 100-update log mean loss 0.94145.
+exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=0__prior-credit_fraction=0p5__s1: 1500 updates recorded; last 100-update log mean loss 1.1909e+13.
+exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=0__prior-credit_fraction=1__s0: 1500 updates recorded; last 100-update log mean loss 1.5139.
+exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=0__prior-credit_fraction=1__s1: 1500 updates recorded; last 100-update log mean loss 1.5537.
+exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=1__prior-credit_fraction=0__s0: 1500 updates recorded; last 100-update log mean loss 0.3447.
+exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=1__prior-credit_fraction=0__s1: 1500 updates recorded; last 100-update log mean loss 2.0839e+13.
+exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=1__prior-credit_fraction=0p25__s0: 1500 updates recorded; last 100-update log mean loss 0.6327.
+exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=1__prior-credit_fraction=0p25__s1: 1500 updates recorded; last 100-update log mean loss 1.1909e+13.
+exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=1__prior-credit_fraction=0p5__s0: 1500 updates recorded; last 100-update log mean loss 0.92359.
+exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=1__prior-credit_fraction=0p5__s1: 1500 updates recorded; last 100-update log mean loss 1.1909e+13.
+exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=1__prior-credit_fraction=1__s0: 1500 updates recorded; last 100-update log mean loss 1.5024.
+exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=1__prior-credit_fraction=1__s1: 1500 updates recorded; last 100-update log mean loss 1.5405.
 
 C · DEVELOPMENT MONITORING
 Common monitored development datasets: PropLGD1, PropLGD4, PropLGD5, lgd_lendingclub.
@@ -645,7 +645,7 @@ TabPFN-3 0.000001  0.00672  0.00906  0.00335  0.00802
 ```
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 2, PD; current benchmark protocol 9.
-Local notebook-code fingerprint: a56d821352b5e80a6f6f8cd57e3293bc5f1fdcbd4907ceda372065f70c58d7fc.
+Local notebook-code fingerprint: 8d58761e1fc049b3d1631287fbf79e05386e39fa6a08884e6730ba6368240049.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 4300; no model weights downloaded.
@@ -878,7 +878,7 @@ Historical benchmark exposure remains disclosed; no rate, mixture or checkpoint 
 ```
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 2, LGD; current benchmark protocol 9.
-Local notebook-code fingerprint: a56d821352b5e80a6f6f8cd57e3293bc5f1fdcbd4907ceda372065f70c58d7fc.
+Local notebook-code fingerprint: 8d58761e1fc049b3d1631287fbf79e05386e39fa6a08884e6730ba6368240049.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 4300; no model weights downloaded.
@@ -994,7 +994,7 @@ tabpfn3      0.000001 0.00     0.79669  0.79674  0.79651  0.79599  0.79605
                       0.25     0.79472  0.78998  0.78348  0.76847  0.76712
                       0.50     0.79057  0.78583  0.75620  0.78212  0.77944
                       1.00     0.78538  0.68588  0.56187 -1.55182 -0.50956
-Native-OOD CRPS is retained per dataset because the targets have different units.
+OOD CRPS uses training-fold ranges. CRPS trajectories cover credit loss fractions only.
 
 D · NATIVE OOD
 Complete final OOD table available: True.
@@ -1091,7 +1091,7 @@ Historical benchmark exposure remains disclosed; no rate, mixture or checkpoint 
 The design has 48 new runs plus 16 full-CPT controls reused from Experiment 2.
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 3, PD; current benchmark protocol 9.
-Local notebook-code fingerprint: a56d821352b5e80a6f6f8cd57e3293bc5f1fdcbd4907ceda372065f70c58d7fc.
+Local notebook-code fingerprint: 8d58761e1fc049b3d1631287fbf79e05386e39fa6a08884e6730ba6368240049.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 1510; no model weights downloaded.
@@ -1100,7 +1100,7 @@ Partial traces do not establish that a job is still running; absent output does 
 Final credit/OOD benchmarking is a separate completion gate; monitoring is not its substitute.
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 3, LGD; current benchmark protocol 9.
-Local notebook-code fingerprint: a56d821352b5e80a6f6f8cd57e3293bc5f1fdcbd4907ceda372065f70c58d7fc.
+Local notebook-code fingerprint: 8d58761e1fc049b3d1631287fbf79e05386e39fa6a08884e6730ba6368240049.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 1510; no model weights downloaded.

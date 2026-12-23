@@ -312,8 +312,8 @@ class ProcessedDataset:
         return int(self.X.shape[1])
 
 
-def load_frame(task: str, dataset: str) -> tuple[pd.DataFrame, DatasetMeta]:
-    """The cached table as stored, plus its metadata. Target is `TARGET_COLUMN`."""
+def processed_source(task: str, dataset: str) -> tuple[Path, DatasetMeta]:
+    """Resolve the validated cache and metadata. Target is `TARGET_COLUMN`."""
     d = find_processed_dir(task, dataset)
     if d is None:
         raise FileNotFoundError(
@@ -331,7 +331,13 @@ def load_frame(task: str, dataset: str) -> tuple[pd.DataFrame, DatasetMeta]:
     meta = DatasetMeta(**{k: v for k, v in meta_raw.items() if k in known})
     from src.utils.working_storage import local_input
 
-    return pd.read_parquet(local_input(d / "data.parquet")), meta
+    return local_input(d / "data.parquet"), meta
+
+
+def load_frame(task: str, dataset: str) -> tuple[pd.DataFrame, DatasetMeta]:
+    """The cached table as stored, plus its metadata."""
+    source, meta = processed_source(task, dataset)
+    return pd.read_parquet(source), meta
 
 
 @lru_cache(maxsize=4)

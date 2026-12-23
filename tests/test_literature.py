@@ -61,7 +61,8 @@ def test_line_draws_a_numeric_ref_and_refuses_a_wordy_one():
     fig, ax = plt.subplots()
     ax.plot([0, 1], [0, 1])
     lit.line(ax, "filter_rate_clf")            # has value 0.35
-    assert ax.lines  # drew something
+    assert len(ax.lines) == 2
+    assert list(ax.lines[-1].get_xdata()) == pytest.approx([0.35, 0.35])
     with pytest.raises(ValueError):
         lit.line(ax, "oprior_headline")        # a finding, no number
 

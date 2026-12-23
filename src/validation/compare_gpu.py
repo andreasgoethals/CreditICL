@@ -88,6 +88,9 @@ def main(argv: list[str]) -> int:
         info = data.get("device_info") or {}
         runs.append((info.get("gpu", p.stem), data, info))
 
+    if not runs:
+        print("Supply at least one benchmark JSON file.", file=sys.stderr)
+        return 2
     if len(runs) < 2:
         # One card still gets a table. The comparison is the point, but a single column
         # answers "did the benchmark actually work?", which is the next question anyway.

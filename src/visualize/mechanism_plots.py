@@ -499,7 +499,7 @@ def filter_modes(config_path: str, n: int = 120, seed: int = 0):
 
 
 def predictability_scores(config_path: str, real: dict[str, Any] | None = None, n: int = 120,
-                          seed: int = 0, real_repeats: int = 3) -> pd.DataFrame:
+                          seed: int = 0, real_repeats: int = 3, *, illustrations=None) -> pd.DataFrame:
     """Every task's and every real dataset's predictability, measured by the filter itself.
 
     `src.prior.filters.predictability` is what the predictability filter runs during training: a
@@ -518,14 +518,25 @@ def predictability_scores(config_path: str, real: dict[str, Any] | None = None, 
     cfg = expand_with_seeds(load(config_path))[0]
     task = cfg["task"]
     n_rows = int(cfg["prior"].get("n_rows_range", [1024, 1024])[-1])
-    _, prior = _prior(config_path, n_rows=n_rows)
+    from src.visualize.draw import default_workers
+    from src.visualize.exposure import _Illustrations
+
+    prior = copy.deepcopy(cfg["prior"])
+    prior["n_rows_range"] = [n_rows, n_rows]
+    reuse = (isinstance(illustrations, _Illustrations) and default_workers() == 1
+             and illustrations.task == task and illustrations.seed == seed
+             and illustrations.prior == prior)
     is_classif = task == "pd"
     # Every item is scored independently and deterministically, so they are collected first
     # and scored in parallel (`parallel_map`); the numbers are those of the sequential loop.
     items: list[tuple[str, str, Any, Any]] = []
     for label, cf in (("original prior", 0.0), ("credit prior", 1.0)):
-        for k, t in enumerate(_generate(task, prior, n, seed, {"credit_fraction": cf,
-                                                                "filter.mode": "off"})):
+        # These illustrations were just generated with the same unfiltered overrides.
+        # Chunked streams depend on draw length and must always be regenerated.
+        prefix = illustrations.get(label.split()[0], []) if reuse else []
+        tasks = (prefix[:n] if len(prefix) >= n else
+                 _generate(task, prior, n, seed, {"credit_fraction": cf, "filter.mode": "off"}))
+        for k, t in enumerate(tasks):
             if t.X.shape[1] >= 1:
                 items.append((label, f"task {k}", t.X, t.y))
     rng = np.random.default_rng(seed)

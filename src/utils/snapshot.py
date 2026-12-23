@@ -56,7 +56,37 @@ def inventory(root: Path) -> list[dict]:
 
 def verify(batch: Path, destination: Path | None = None) -> list[dict]:
     """Independently stream every member and optionally restore to a fresh directory."""
+    return _restore(batch, destination, mark=False)
+
+
+def _restore(batch: Path, destination: Path | None, *, mark: bool) -> list[dict]:
     reject_links(batch)
+    if destination is None:
+        return _verify(batch, None)
+    reject_links(destination)
+    if destination.resolve().is_relative_to(batch.resolve()):
+        raise ValueError("Restore outside the immutable batch")
+    if destination.exists():
+        raise FileExistsError(destination)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    # Failed restores retain their own staging evidence and never claim the final name.
+    stage = Path(tempfile.mkdtemp(prefix=".restoring-", dir=destination.parent))
+    reject_links(batch / INDEX)
+    before = digest(batch / INDEX)
+    rows = _verify(batch, stage)
+    if digest(batch / INDEX) != before:
+        raise ValueError("Index changed during restore")
+    if mark:
+        marker = {"index_sha256": before, "files": len(rows)}
+        with (stage / ".verified.json").open("x", encoding="utf-8") as handle:
+            json.dump(marker, handle)
+    if destination.exists():
+        raise FileExistsError(destination)
+    stage.rename(destination)
+    return rows
+
+
+def _verify(batch: Path, destination: Path | None) -> list[dict]:
     if {p.name for p in batch.iterdir()} != {*PARTS, INDEX}:
         raise ValueError("Unexpected or missing snapshot files")
     for p in batch.iterdir():
@@ -66,11 +96,6 @@ def verify(batch: Path, destination: Path | None = None) -> list[dict]:
     if index["schema"] != 1 or set(index["archives"]) != set(PARTS):
         raise ValueError("Unknown snapshot format")
     check_members(rows)
-    if destination is not None:
-        reject_links(destination)
-        if destination.resolve().is_relative_to(batch.resolve()):
-            raise ValueError("Restore outside the immutable batch")
-        destination.mkdir(parents=True, exist_ok=False)
     for part in PARTS:
         path = batch / part
         if digest(path) != index["archives"][part]:
@@ -150,9 +175,7 @@ def prepare(batch: Path, version: str) -> Path:
     if "/" in version:
         raise ValueError("Use a single version identifier")
     destination = checked_child(work_dir(claim=True), "analysis", version)
-    rows = verify(batch, destination)
-    marker = {"index_sha256": digest(batch / INDEX), "files": len(rows)}
-    (destination / ".verified.json").write_text(json.dumps(marker), encoding="utf-8")
+    _restore(batch, destination, mark=True)
     return destination
 
 

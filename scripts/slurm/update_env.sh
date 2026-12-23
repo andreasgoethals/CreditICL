@@ -13,6 +13,7 @@ if [[ "${1:-}" != "--legacy-maintenance" || "$#" -ne 1 ]]; then
 fi
 
 cd "${VSC_DATA:?VSC_DATA is not set}/CreditICL"
+export CREDITICL_LEGACY_RUNTIME=1
 source scripts/slurm/_activate_env.sh
 if [[ -z "${VIRTUAL_ENV:-}" ]]; then
     echo "No project venv is active. Plan the PROJECT SIF migration in docs/VSC.md; no packages installed." >&2

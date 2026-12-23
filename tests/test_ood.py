@@ -25,14 +25,8 @@ from src.eval import ood
 @pytest.fixture
 def ood_cache(tmp_path, monkeypatch):
     """A hand-built OOD cache: 2 classification + 2 regression datasets."""
-    import importlib
-
     monkeypatch.setenv("CREDITICL_PROJECT_ROOT", str(tmp_path))
     monkeypatch.delenv("VSC_DATA", raising=False)
-    import src.utils.paths as paths
-
-    importlib.reload(paths)
-    importlib.reload(ood)
 
     root = ood.ood_root()
     root.mkdir(parents=True, exist_ok=True)
@@ -66,8 +60,6 @@ def ood_cache(tmp_path, monkeypatch):
         encoding="utf-8",
     )
     yield ood
-    importlib.reload(paths)
-    importlib.reload(ood)
 
 
 # -- the credit filter, the one that must not fail --------------------------
@@ -215,14 +207,8 @@ def test_an_unresolvable_suite_does_not_abort_the_fetch():
 
 
 def test_status_is_empty_without_a_cache(tmp_path, monkeypatch):
-    import importlib
-
     monkeypatch.setenv("CREDITICL_PROJECT_ROOT", str(tmp_path / "nothing"))
     monkeypatch.delenv("VSC_DATA", raising=False)
-    import src.utils.paths as paths
-
-    importlib.reload(paths)
-    importlib.reload(ood)
     st = ood.ood_status()
     assert st["exists"] is False and st["n_datasets"] == 0 and st["complete"] is False
 
@@ -421,17 +407,10 @@ def test_a_failing_cell_becomes_a_row_not_an_exception(ood_cache):
 
 
 def test_run_ood_without_a_cache_names_the_fix(tmp_path, monkeypatch):
-    import importlib
-
     monkeypatch.setenv("CREDITICL_PROJECT_ROOT", str(tmp_path / "empty"))
     monkeypatch.delenv("VSC_DATA", raising=False)
-    import src.utils.paths as paths
-
-    importlib.reload(paths)
-    importlib.reload(ood)
     import src.eval.ood_runner as runner
 
-    importlib.reload(runner)
     with pytest.raises(FileNotFoundError, match="src.utils.fetch_ood"):
         runner.run_ood(runner.OODEvalConfig(models=["linear"]))
 

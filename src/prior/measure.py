@@ -84,7 +84,7 @@ def main() -> int:
     for i in range(args.n):
         t = gen.sample()
         sources[t.source] = sources.get(t.source, 0) + 1
-        n_features.append(t.n_features)
+        n_features.append(int(t.meta.get("d", t.n_features)))
         stats.append(target_stats(t.y))
         if task == "pd":
             positive, minority, classes = classification_rates(t.y)

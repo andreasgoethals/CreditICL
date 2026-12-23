@@ -155,6 +155,13 @@ def assert_extreme_regression_replay(device, target_magnitude=3.390504907822858e
     baseline._task_loss = lambda p: loss(baseline, p)
     tasks = [{'item': 'first'}, {'item': 'second'}]
     original_target = target.clone()
+    original_scale = trainer.scaler.scale
+
+    def checked_scale(value):
+        assert trainer.amp, "the float32 replay must bypass the scaler"
+        return original_scale(value)
+
+    trainer.scaler.scale = checked_scale
     stats = trainer.train_step(tasks)
     baseline.train_step(tasks)
     assert stats['amp_retries'] == 16 and stats['full_precision_retry'] == 1

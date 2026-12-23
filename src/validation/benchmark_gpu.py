@@ -804,7 +804,9 @@ def main() -> int:
             if pct >= 60:
                 print("     COMPUTE-BOUND: the GPU is the limit. A faster card would help;")
                 print("     more cores would not.")
-            elif supply and supply < ref:
+            elif supply is None:
+                print("     Prior supply was not measured. Cannot identify the bottleneck.")
+            elif supply < ref:
                 print("     STARVED BY THE PRIOR: the workers cannot supply the GPU. More")
                 print("     cores, or a cheaper prior — not a bigger GPU.")
             else:

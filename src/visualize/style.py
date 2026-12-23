@@ -227,6 +227,7 @@ GRID = "#e2e8f0"
 
 # Shared annotation sizes for the compact paper panels and evidence notices.
 PANEL_TEXT = 8
+ANNOTATION_TEXT = 7.5
 NOTE_TITLE = 11
 LIGHT_INK = "#ffffff"
 EFFECT_LINE = 2
@@ -325,8 +326,6 @@ _PROJECT_RC: dict = {
     "hist.bins": 40,
     "legend.frameon": False,
     "legend.borderaxespad": 0.4,
-    "legend.handlelength": 1.4,
-    "legend.columnspacing": 1.0,
     "axes.prop_cycle": mpl.cycler(color=SERIES),
 }
 
@@ -336,8 +335,11 @@ def apply() -> None:
 
     Idempotent, so re-running a cell is safe.
     """
+    from src.visualize.panel_style import print_settings
+
     mpl.rcParams.update(_RC)
     mpl.rcParams.update(_PROJECT_RC)
+    mpl.rcParams.update(print_settings())
 
 
 def source_color(source: str) -> str:
@@ -447,12 +449,12 @@ def arm_name(identifier: str, track: str | None = None, *, seed: bool = True,
         parts.append(prior_mix_label(fraction))
     if text.startswith("exp2"):
         strat = re.search(r"strategy=(full|icl_only|head_only|scratch)", text)
-        l2 = re.search(r"l2sp_alpha=([0-9pm.e+-]+)", text)
+        l2 = re.search(r"l2sp_alpha=([0-9]+(?:[p.][0-9]+)?(?:e[+m-]?[0-9]+)?)", text)
         lr = re.search(r"-lr=([0-9pm.e+-]+)", text)
         if strat:
             parts.append(STRATEGY_LABEL[strat.group(1)])
         if l2:
-            parts.append("no L2-SP" if l2.group(1) in ("0", "0p0") else "L2-SP")
+            parts.append("no L2-SP" if float(l2.group(1).replace("p", ".").replace("m", "-")) == 0 else "L2-SP")
         if lr:
             parts.append("lr " + lr.group(1).replace("m", "-").replace("p", "."))
     else:
@@ -472,7 +474,7 @@ def credit_fraction_marker(fraction: float) -> str:
     """A marker per credit fraction, so cf 0.5 and cf 1 separate by SHAPE as well as by shade —
     two blues of similar weight are hard to tell apart in a small scatter."""
     f = float(fraction)
-    return "o" if f <= 0 else ("^" if f >= 1 else ("D" if f == .25 else "s"))
+    return "o" if f <= 0 else ("^" if f >= 1 else ("P" if f == .25 else "s"))
 
 
 #: Ordered styles for a lever's values when the lever is not the credit fraction (filter mode,
@@ -665,7 +667,8 @@ def legend_below(target: Any, handles: list[Any] | None = None, *, ncol: int | N
         return None
     ncol = ncol or min(len(handles), 4)
     opts = dict(ncol=ncol, frameon=False, fontsize=mpl.rcParams["legend.fontsize"],
-                handlelength=1.6, columnspacing=1.2)
+                handlelength=mpl.rcParams["legend.handlelength"],
+                columnspacing=mpl.rcParams["legend.columnspacing"])
     opts.update(kwargs)
     if isinstance(target, Figure):
         return target.legend(handles=handles, loc="outside lower center", **opts)
@@ -778,14 +781,14 @@ def reference_line(ax: Any, value: float, label: str | None = None, *, orient: s
             lo, hi = ax.get_ylim()
             y = hi - (hi - lo) * 0.04 if top else lo + (hi - lo) * 0.04
             ax.annotate(label, (value, y), rotation=90, va="top" if top else "bottom", ha="right",
-                        fontsize=mpl.rcParams["font.size"] * 0.72, color=color)
+                        fontsize=ANNOTATION_TEXT, color=color)
     else:
         ax.axhline(value, color=color, ls=(0, (4, 2)), lw=1.1, zorder=2.5)
         if label:
             lo, hi = ax.get_xlim()
             x = hi - (hi - lo) * 0.01
             ax.annotate(label, (x, value), va="bottom", ha="right",
-                        fontsize=mpl.rcParams["font.size"] * 0.72, color=color)
+                        fontsize=ANNOTATION_TEXT, color=color)
 
 
 def callout(ax: Any, xy: tuple[float, float], text: str, *, xytext: tuple[float, float] = (16, 14),
@@ -793,7 +796,7 @@ def callout(ax: Any, xy: tuple[float, float], text: str, *, xytext: tuple[float,
     """A short label with a thin leader to the point it describes — for the one mark worth naming."""
     ax.annotate(
         text, xy=xy, xytext=xytext, textcoords="offset points",
-        fontsize=mpl.rcParams["font.size"] * 0.78, color=color,
+        fontsize=ANNOTATION_TEXT, color=color,
         arrowprops=dict(arrowstyle="-", color=MUTED, lw=0.7,
                         connectionstyle="arc3,rad=0.2"),
     )
@@ -802,7 +805,7 @@ def callout(ax: Any, xy: tuple[float, float], text: str, *, xytext: tuple[float,
 def bar_value_labels(ax: Any, bars: Any, fmt: str = "{:.2f}", *, color: str = INK,
                      horizontal: bool = False) -> None:
     """Write each bar's value at its end, so the reader never has to trace back to an axis tick."""
-    size = mpl.rcParams["font.size"] * 0.72
+    size = ANNOTATION_TEXT
     for bar in bars:
         if horizontal:
             w = bar.get_width()
@@ -834,7 +837,7 @@ def show_palette() -> Any:
     for i, (label, colour) in enumerate(entries):
         ax.add_patch(plt.Rectangle((i, 0), 0.85, 1, color=colour))
         ax.text(i + 0.425, -0.28, label, ha="center", va="top",
-                fontsize=mpl.rcParams["xtick.labelsize"] * 0.85, color=MUTED)
+                fontsize=ANNOTATION_TEXT, color=MUTED)
     ax.set_xlim(-0.1, len(entries))
     ax.set_ylim(-1.4, 1)
     ax.axis("off")

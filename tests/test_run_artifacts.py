@@ -73,7 +73,7 @@ def test_raw_data_is_never_removable(tree):
     raw = paths.REPO_ROOT / "data" / "raw"
     assert mod._is_protected(raw)
     assert mod._is_protected(raw / "lgd")
-    assert not any(str(raw) in a.path.parts for a in mod.find_artifacts())
+    assert not any(a.path.resolve().is_relative_to(raw.resolve()) for a in mod.find_artifacts())
 
 
 def test_downloaded_model_weights_are_never_removable(tree):
@@ -196,12 +196,8 @@ def test_progress_never_kills_training(tmp_path):
         def train(self):
             pass
 
-    with pytest.raises(RuntimeError):
-        Exploding().eval()  # the failure is real...
-
-    t._cached_real = []
-    t._cached_ood = []
-    row = t.record(_DummyModel(), step=1, datasets_seen=10, train_loss=0.5, elapsed_s=1.0)
+    row = t.record(Exploding(), step=1, datasets_seen=10, train_loss=0.5, elapsed_s=1.0)
+    assert row["n_errors"] == 1 and "boom" in row["error"]
     assert "progress_eval_seconds" in row
 
 

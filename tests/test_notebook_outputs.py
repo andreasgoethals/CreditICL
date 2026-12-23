@@ -355,14 +355,8 @@ def test_a_notebook_clears_only_its_own_figures(isolated_output):
     two fake PDFs into the REAL output tree and left them there — where the A4 size check
     then found a 1-byte file with no MediaBox.
     """
-    import importlib
-
     import src.utils.paths as p
-
-    importlib.reload(p)
     import src.visualize.figures as figs
-
-    importlib.reload(figs)
 
     other = p.figures_dir("other_notebook")
     other.mkdir(parents=True, exist_ok=True)
@@ -376,8 +370,6 @@ def test_a_notebook_clears_only_its_own_figures(isolated_output):
 
     assert not (mine / "01_stale.pdf").exists(), "own stale figures must be removed"
     assert (other / "01_keep.pdf").exists(), "another notebook's figures were deleted"
-    importlib.reload(p)
-    importlib.reload(figs)
 
 
 def test_a_figure_name_cannot_escape_its_folder(tmp_path):

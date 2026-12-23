@@ -381,6 +381,12 @@ def data_story_summary(datasets, policy, exclusions, leakage):
     """Section-ordered source-table inventory, without a feature-timing certificate."""
     from src.data.dataset_registry import display_name, is_proprietary
 
+    def public_only(frame):
+        if frame.empty:
+            return frame
+        return frame.loc[~frame["dataset"].map(is_proprietary)]
+
+    policy, exclusions, leakage = map(public_only, (policy, exclusions, leakage))
     lines = ["A · BENCHMARK TARGETS"]
     for task, books in datasets.items():
         public_rows = sum(ds.n_rows for slug, ds in books.items() if not is_proprietary(slug))
@@ -388,8 +394,8 @@ def data_story_summary(datasets, policy, exclusions, leakage):
         for slug, ds in books.items():
             y = np.asarray(ds.y)
             measure = (f"source positive-label rate {np.mean(y):.2%}" if task == "pd" else
-                       f"mass at 0 {np.mean(np.abs(y) <= 1e-4):.2%}; "
-                       f"mass at 1 {np.mean(np.abs(y-1) <= 1e-4):.2%}")
+                       f"mass within 1e-4 of 0 {np.mean(np.abs(y) <= 1e-4):.2%}; "
+                       f"mass within 1e-4 of 1 {np.mean(np.abs(y-1) <= 1e-4):.2%}")
             lines.append(f"  {display_name(slug)}: {measure}.")
     lines += ["\nB · TABLE SIZE AND OBSERVATION", policy.to_string(index=False),
               "Source dimensions and column diagnostics cover public tables. Full-table benchmarking uses all eligible rows and features.",
@@ -454,18 +460,16 @@ def load_real_datasets(task: str, max_rows: int = 20_000) -> dict[str, Any]:
     Capped rows because these feed histograms and a quick ExtraTrees, not a training run — a
     300k-row table would make the notebook slow for no change in any figure.
 
-    Never raises: a machine without the data must still be able to run the notebook and get the
-    prior-only figures, with the comparisons degrading to "no real datasets available".
+    Absent caches allow a prior-only view. A failed read must not silently change the panel.
     """
+    from src.data.loaders import list_datasets
+    from src.visualize.plot_data import load_plot_data
+
     out: dict[str, Any] = {}
-    try:
-        from src.data.loaders import list_datasets, load_processed
-    except Exception:  # noqa: BLE001
-        return out
     for name in list_datasets(task):
         try:
-            ds = load_processed(task, name)
-        except Exception:  # noqa: BLE001 — one missing dataset must not lose the rest
+            ds = load_plot_data(task, name)
+        except FileNotFoundError:
             continue
         out[name] = _cap_rows(ds, max_rows) if max_rows else ds
     return out

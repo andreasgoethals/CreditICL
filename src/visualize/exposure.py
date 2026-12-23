@@ -50,13 +50,24 @@ class _ObservedGenerator(TaskGenerator):
         return valid
 
 
+class _Illustrations(dict):
+    """A fresh single-stream draw can also supply its exact deterministic prefixes."""
+
+    def __init__(self, task, seed, prior):
+        super().__init__()
+        self.task = task
+        self.seed = seed
+        self.prior = copy.deepcopy(prior)
+
+
 def illustrative_variants(config_path, *, n=500, seed=0):
     """Fresh unfiltered binary/raw-loss illustrations, never stale cached pools."""
     from src.utils.config import expand_with_seeds, load
-    from src.visualize.draw import draw
+    from src.visualize.draw import default_workers, draw
 
     config = expand_with_seeds(load(config_path))[0]
-    loaded = {}
+    loaded = (_Illustrations(config["task"], seed, config["prior"])
+              if default_workers() == 1 else {})
     for name, mixture in (("original", 0.), ("credit", 1.)):
         prior = copy.deepcopy(config["prior"])
         prior["credit_fraction"] = mixture

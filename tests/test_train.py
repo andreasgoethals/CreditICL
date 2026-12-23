@@ -64,12 +64,10 @@ def test_pinball_is_asymmetric_per_quantile():
     compared the means and "failed" against perfectly correct code.
     """
     q = 99
-    alphas = quantile_levels(q)
-
     def loss_at(level_idx: int, pred_value: float) -> float:
-        a = float(alphas[level_idx])
-        err = 0.0 - pred_value
-        return max(a * err, (a - 1) * err)
+        pred = torch.zeros(1, 1, q)
+        pred[..., level_idx] = pred_value
+        return float(pinball_loss(pred, torch.zeros(1, 1), q))
 
     low = 4  # alpha well below 0.5
     assert loss_at(low, 1.0) > loss_at(low, -1.0), "low quantile should penalise over-prediction more"

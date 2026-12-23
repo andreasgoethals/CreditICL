@@ -1,16 +1,10 @@
 # =============================================================================
 #  Upload raw data + checkpoints from Windows to VSC project storage.
 #
-#      .\scripts\upload_to_vsc.ps1 -User vsc38338
-#      .\scripts\upload_to_vsc.ps1 -User vsc38338 -DryRun
-#
-#  WHY THIS EXISTS: `rsync` does not exist on Windows. Git Bash ships `ssh` and
-#  `scp` but not `rsync`, and PowerShell has neither. `scp -r` is present on every
-#  Windows 10/11 (OpenSSH client is installed by default) and is all we need — the
-#  raw datasets are copied once and then live on staging.
-#
-#  scp has no `--progress` and no resume. For a handful of GB that is fine. If a
-#  transfer is interrupted, re-run: `scp -r` overwrites rather than duplicating.
+#  Inspect the plan first from the repository root with an approved account.
+#      .\scripts\transfer\upload_to_vsc.ps1 -User $VscUser -DryRun
+#  This helper uploads inputs only. Never use it to synchronize analysis results.
+#  The operator must independently verify destination identity and hashes.
 # =============================================================================
 
 param(

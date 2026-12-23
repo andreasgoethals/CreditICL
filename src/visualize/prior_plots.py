@@ -127,7 +127,8 @@ def plot_table_shapes(tasks: list[Any]):
     """
     style.apply()
     rows = np.array([t.n_rows for t in tasks])
-    feats = np.array([t.n_features for t in tasks])
+    from src.visualize.pool_plots import informative_columns
+    feats = np.array([len(informative_columns(t.X)) for t in tasks])
     distinct = np.array([len(np.unique(t.y.numpy())) / max(t.n_rows, 1) for t in tasks])
 
     panels = [
@@ -154,9 +155,10 @@ def plot_correlation_spectrum(tasks: list[Any]):
     fast means a few directions explain everything (strong shared structure); a
     flat spectrum means near-independent features.
     """
+    from src.visualize.pool_plots import informative_columns
     spectra = []
     for t in tasks:
-        X = t.X.numpy()
+        X = t.X.numpy()[:, informative_columns(t.X)]
         if X.shape[1] < 2:
             continue
         with np.errstate(invalid="ignore", divide="ignore"):

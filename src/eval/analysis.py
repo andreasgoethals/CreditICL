@@ -34,7 +34,8 @@ def load_ood_results(track: str, exp: str = "exp1") -> pd.DataFrame | None:
     ref = paths.benchmark_dir(paths.REFERENCE, "ood")
     pattern = re.compile(rf"ood_results_{exp}bench_{track}_a\d+\.csv$")
     files = sorted(p for p in out.glob(f"ood_results_{exp}bench_{track}_a*.csv") if pattern.fullmatch(p.name))
-    files += sorted(ref.glob(f"ood_results_reference_{track}_*.csv"))
+    files += [p for model in REFERENCE_MODELS.split(",")
+              if (p := ref / f"ood_results_reference_{track}_{model}.csv").is_file()]
     df = _read_frames(files, PROTOCOL)
     cfg = load(paths.config_path(f"{exp.capitalize()}_{track.upper()}"), allow_placeholders=True)
     expected = {run_name(r) for r in expand_with_seeds(cfg)} | set(REFERENCE_MODELS.split(","))

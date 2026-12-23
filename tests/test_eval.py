@@ -683,7 +683,8 @@ def test_features_are_standardised_before_the_model_sees_them():
 
     # FITTED ON THE CONTEXT ONLY — query statistics are not ours to look at.
     shifted = Xq + 5e8
-    _, s_shifted = standardise_from_context(Xc, shifted)
+    context_shifted, s_shifted = standardise_from_context(Xc, shifted)
+    np.testing.assert_array_equal(context_shifted, sc)
     assert not np.allclose(s_shifted, sq), (
         "shifting the query changed nothing, so the scaler is being fitted on the query too — "
         "that is leakage"

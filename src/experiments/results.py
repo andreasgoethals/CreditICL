@@ -6,7 +6,9 @@ analysed without copying hundreds of GB of checkpoints to the laptop.
 """
 from __future__ import annotations
 
+import os
 import warnings
+from functools import lru_cache
 
 import numpy as np
 import pandas as pd
@@ -86,6 +88,22 @@ def read_cells(path, datasets, *, identity, step=None):
 
 
 def benchmark_frames(track: str, experiment: int, *, domain="credit", final_only=False):
+    """Reuse validated frames only inside a fresh kernel on a frozen analysis view."""
+    if os.environ.get("CREDITICL_NOTEBOOK_BATCH") == "1" and os.environ.get("CREDITICL_ANALYSIS_VIEW"):
+        root = paths.outputs_dir()
+        marker = root / ".verified.json"
+        if marker.is_file():
+            return _frozen_frames(root, marker.read_bytes(), track, experiment, domain, final_only).copy()
+    return _load_frames(track, experiment, domain, final_only)
+
+
+@lru_cache(maxsize=8)
+def _frozen_frames(root, marker, track, experiment, domain, final_only):
+    # The root and verification marker are part of the cache key. No cross-kernel state.
+    return _load_frames(track, experiment, domain, final_only)
+
+
+def _load_frames(track, experiment, domain, final_only):
     """Every available complete checkpoint; an absent seed is never averaged away."""
     cfg = load(paths.config_path(f"Exp{experiment}_{track.upper()}"), allow_placeholders=True)
     runs = expand_with_seeds(cfg)

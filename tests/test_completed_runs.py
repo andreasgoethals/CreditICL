@@ -100,9 +100,28 @@ def test_historical_completion_never_authorizes_checkpoint_resume():
         validate_training_fingerprint(summary)
 
 
-def test_current_training_fingerprint_binds_the_alias_revision():
-    assert preflight.training_implementation_fingerprint() == compat.STANDARD_TARGET_IMPLEMENTATION
-    assert preflight.training_fingerprint() == preflight.training_fingerprint_for(compat.STANDARD_TARGET_IMPLEMENTATION)
+def test_current_training_fingerprint_binds_the_replay_revision():
+    assert preflight.training_implementation_fingerprint() == compat.REPLAY_IMPLEMENTATION
+    assert preflight.training_fingerprint() == preflight.training_fingerprint_for(compat.REPLAY_IMPLEMENTATION)
+
+
+def test_completed_standard_targets_allow_analysis_only():
+    from src.train.checkpoint import validate_training_fingerprint
+
+    recipes = set()
+    for exp in (2, 3):
+        for task in ("PD", "LGD"):
+            for run in expand_with_seeds(load(f"config/Exp{exp}_{task}.yaml")):
+                recipes.add(compat.recipe_digest(run))
+                summary = dict(steps=1500, completed=True, datasets_seen=1500 * run["train"]["batch_size"],
+                               training_fingerprint=preflight.training_fingerprint_for(compat.STANDARD_TARGET_IMPLEMENTATION))
+                compat.validate_completed_training(summary, run, copy.deepcopy(run))
+                with pytest.raises(ValueError, match="training code differs"):
+                    validate_training_fingerprint(summary, run)
+                summary["datasets_seen"] -= 1
+                with pytest.raises(ValueError, match="training code differs"):
+                    compat.validate_completed_training(summary, run, copy.deepcopy(run))
+    assert recipes == compat.UNCHANGED_TARGET_FIX_RECIPES | compat.CORRECTED_LGD_RECIPES
 
 
 def test_training_identity_ignores_catalogue_prose_but_binds_inputs(tmp_path, monkeypatch):

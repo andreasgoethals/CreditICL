@@ -129,13 +129,15 @@ def test_checkpoints_are_opt_in_even_where_both_tiers_are_one_folder(tmp_path, m
     clean must not, even locally where they sit inside the tree it walks."""
     from src.utils import clean_run, paths
 
+    for var in ("VSC_DATA", *paths.PROJECT_ENV_VARS, *paths.STAGING_ENV_VARS):
+        monkeypatch.delenv(var, raising=False)
     if inherited_project:
         for var in paths.PROJECT_ENV_VARS:
             monkeypatch.setenv(var, str(tmp_path / "unrelated-allocation"))
-    for var in ("VSC_DATA", *paths.PROJECT_ENV_VARS, *paths.STAGING_ENV_VARS):
-        monkeypatch.delenv(var, raising=False)
     monkeypatch.setattr(paths, "REPO_ROOT", tmp_path)   # read at call time by every resolver
-    assert paths.big_outputs_dir() == paths.outputs_dir() == tmp_path / "output"
+    assert paths.outputs_dir() == tmp_path / "output"
+    big = tmp_path / "unrelated-allocation" if inherited_project else tmp_path
+    assert paths.big_outputs_dir().is_relative_to(big)
 
     run = paths.run_checkpoints_dir("exp1_lgd__a__s0")
     run.mkdir(parents=True)

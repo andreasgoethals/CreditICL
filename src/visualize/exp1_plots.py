@@ -15,7 +15,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from src.data.dataset_registry import display_name
-from src.utils.target_stats import target_stats
 from src.visualize import style
 
 # ---------------------------------------------------------------------------
@@ -181,18 +180,18 @@ def plot_mechanism_decomposition(tasks: list[Any], bins: int = 40):
     n = len(names)
     fig, axes = plt.subplots(1, n, figsize=style.grid_figsize(n, 1, panel_ratio=0.95),
                              squeeze=False, sharey=True)
+    peak = 0.0
     for i, name in enumerate(names):
         ax = axes[0][i]
         pooled = np.concatenate(groups[name])
         counts, edges = _hist_density(pooled, bins=bins)
         ax.bar(edges[:-1], counts, width=np.diff(edges), align="edge",
                color=style.SERIES[i % len(style.SERIES)], linewidth=0)
-        stats = target_stats(pooled)
-        at0, at1 = stats["frac_at_min"], stats["frac_at_max"]
+        at0, at1 = np.mean(pooled == 0), np.mean(pooled == 1)
         # Annotate the two atoms ABOVE the bars, not on them. At the boundary the bar reaches
         # the top of the axis, so text at 92% of the height sat directly on the spike it was
         # labelling. Headroom is added first so the labels have somewhere to live.
-        ax.set_ylim(0, counts.max() * 1.28)
+        peak = max(peak, counts.max())
         ax.annotate(f"{at0:.0%} at 0", (0.0, counts.max() * 1.06), fontsize=7,
                     color=style.INK, ha="left", va="bottom")
         ax.annotate(f"{at1:.0%} at 1", (1.0, counts.max() * 1.06), fontsize=7,
@@ -203,6 +202,7 @@ def plot_mechanism_decomposition(tasks: list[Any], bins: int = 40):
         # costs a third of the height in a three-panel row.
         style.title(ax, name.replace("_", " "))
     axes[0][0].set_ylabel("share of rows")
+    axes[0][0].set_ylim(0, peak * 1.28)
     fig.suptitle("Target by loss mechanism")
     return fig
 

@@ -24,8 +24,9 @@ The publication benchmarks use five common folds and include all fitted rows and
 features. For dataset-paired effects, folds and training seeds are averaged within dataset.
 A dataset-level bootstrap interval describes variation across datasets. The two continuation
 seeds show observed training variation. Shared sources and prior inspection of some benchmark
-tables limit generalisation. Native OOD regression CRPS is reported per dataset because target
-units differ.
+tables limit generalisation. The final OOD regression tables in 1.4 and 2.4 report descriptive CRPS in units of
+each training fold’s target range. The held-out values can fall outside that range.
+Keep those averages separate from credit CRPS. Its trajectories use loss fractions.
 
 Both continuation experiments retain updates 125, 250, 500, 1,000 and 1,500. The final update
 is the primary endpoint. Trajectory panels use the measured checkpoints in order and mark gaps
@@ -52,19 +53,40 @@ The latter uses the production slot plan, native class counts and acceptance rul
 Training and results notebooks read compact records. A filtered local copy is sufficient for
 analysis. Weights and optimizer states stay on VSC. [Analysis file layout](<../documentation/RESULTS.md>)
 
-After selecting a [verified analysis view](../documentation/RESULTS.md) in the project environment, run all 12 notebooks or select the chapter or stems you need.
-Use one draw worker to reproduce the saved Windows illustrations. Changing the worker count
-changes their random streams.
+After selecting a [verified analysis view](../documentation/RESULTS.md), run all 12
+notebooks from the repository root in the locked environment with one call.
 
-~~~powershell
-$env:CREDITICL_DRAW_WORKERS = '1'
-python -m src.utils.run_notebooks --workers 1 --timeout 7200
+~~~python
+from src.utils.run_notebooks import run_all
+
+results = run_all()
 ~~~
+
+In a Windows Python script, put the call inside `if __name__ == "__main__":` so that
+worker imports cannot recursively launch another batch. In Jupyter, call it directly.
+
+The equivalent terminal command is `python -m src.utils.run_notebooks`. Automatic scheduling
+uses CPU affinity, available memory and declared Slurm limits. It starts the long prior
+runs early and fits smaller notebooks around them. The estimates include the wide PD
+inputs. An oversized notebook runs alone and still needs enough memory to finish.
+Each result reports its status, elapsed seconds, figure count and any error. Reports
+stay in chapter order and are rebuilt only when the entire selected batch succeeds.
+
+Use `run_all(max_workers=2)` to cap simultaneous kernels or `run_all(max_workers=1)`
+for serial operation. For a machine-wide slot that allows one notebook per invocation,
+run each stem separately in order. Never share a writable destination between runners.
 
 ~~~powershell
 python -m src.utils.run_notebooks --only 1.
-python -m src.utils.run_notebooks --only 1.3 1.4
+python -m src.utils.run_notebooks --only 1.3 1.4 --workers 1
 ~~~
+
+The runner uses single-threaded numerical libraries per kernel. Leave
+`CREDITICL_DRAW_WORKERS` unset or set it to `1` for the published random streams.
+Changing this value changes the synthetic sample. The prior notebooks reuse the
+first 120 matching single-stream draws from each fresh illustration. Within a fresh
+kernel, repeated checkpoint plots read each verified analysis panel once. Keep
+that view immutable for the entire run. Live training results bypass this cache.
 
 Each notebook executes in a fresh kernel and ends with a printed summary in section order.
 The runner saves full inline renders under ignored `output/executed/` and keeps text and execution counts

@@ -242,7 +242,9 @@ def test_shuffled_column_keeps_its_distribution():
     assert X2.shape[1] == 5
     # Some column of X2 must be a permutation of a column of X.
     sorted_orig = {tuple(torch.sort(X[:, j]).values.tolist()) for j in range(4)}
-    assert any(tuple(torch.sort(X2[:, j]).values.tolist()) in sorted_orig for j in range(5))
+    shuffled = [c for c in X2.T if not any(torch.equal(c, src) for src in X.T)]
+    assert len(shuffled) == 1
+    assert tuple(shuffled[0].sort().values.tolist()) in sorted_orig
 
 
 # --- preprocessing -----------------------------------------------------------

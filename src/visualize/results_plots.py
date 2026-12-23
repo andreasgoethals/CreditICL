@@ -320,7 +320,7 @@ def credit_vs_control(track: str, exp: str = "exp1", metric: str | None = None,
                             else f"no results with {context:,}-row contexts yet")
 
     df, mc = _with_identity(df)
-    per_model = df.groupby(mc)[metric].mean()
+    per_model = df.groupby([mc, "dataset"])[metric].mean().groupby(level=0).mean()
     groups = _groups(per_model.index)
     fig, ax = plt.subplots(figsize=style.figsize(style.WIDTH_FULL, 0.42))
     for i, g in enumerate(groups):
@@ -456,7 +456,8 @@ def lever_effect(track: str, exp: str = "exp2", metric: str | None = None,
         if d["_lever"].nunique() < 2:
             ax.axis("off")
             continue
-        grp = d.groupby("_lever")[metric].mean().sort_index()
+        grp = (d.groupby(["_lever", mc, "dataset"])[metric].mean()
+               .groupby(level=[0, 1]).mean().groupby(level=0).mean().sort_index())
         x = np.arange(len(grp))
         ax.bar(x, grp.values, color=style.CREDIT, width=0.6)
         ax.set_xticks(x)
@@ -499,7 +500,7 @@ def metric_grid(track: str, exp: str = "exp1", role: str | None = None):
     for ax, metric in zip(axes, metrics):
         ax.axis("on")
         # Each model's mean first, then the group's: every model weighs the same.
-        per_model = df.groupby(mc)[metric].mean()
+        per_model = df.groupby([mc, "dataset"])[metric].mean().groupby(level=0).mean()
         vals = [per_model[[(_group_key(m)) == g for m in per_model.index]].mean() for g in groups]
         ax.bar(range(len(groups)), vals, color=[_group_colour(g) for g in groups], width=0.66)
         goal = style.metric_goal(metric)
@@ -559,7 +560,7 @@ def beats_reference(track: str, exp: str = "exp1", metric: str | None = None,
     if df is None or metric not in df.columns or not len(df):
         return _placeholder("no benchmark results yet")
     df, mc = _with_identity(df)
-    per = df.groupby(mc)[metric].mean()
+    per = df.groupby([mc, "dataset"])[metric].mean().groupby(level=0).mean()
     ours = per[[_kind(m) in ("credit", "control") for m in per.index]]
     if ours.empty:
         return _placeholder("no trained arms scored yet")

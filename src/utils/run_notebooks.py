@@ -4,7 +4,7 @@
     python -m src.utils.run_notebooks --only 1.3 1.4      just these: a stem, or its start ("1." = chapter 1)
     python -m src.utils.run_notebooks --summaries-only    rebuild the two .md files only
 
-It prints a line as each notebook finishes, and every 30 s names the ones not finished yet.
+Parallel runs backfill spare capacity and report running kernels every 30 seconds.
 A partial run (`--only`) keeps every other notebook's block in `All_Results.md`.
 On VSC, executed copies, figures and summaries go under the current Experiment 0
 attempt's `notebooks/` directory; tracked publication artifacts stay unchanged.
@@ -50,6 +50,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from src.utils.atomic import write_text
+from src.utils.notebook_schedule import capacity, priority
 from src.utils.paths import (
     REPO_ROOT,
     all_results_path,
@@ -63,7 +64,7 @@ from src.utils.paths import (
 
 #: Per-notebook wall-clock limit. A notebook summarises a finished computation; one needing
 #: longer is doing work that belongs in a script.
-DEFAULT_TIMEOUT = 1800
+DEFAULT_TIMEOUT = 7200
 
 #: Captured stdout, parked between execution and assembly, then removed. `_figures.json` is
 #: KEPT: CAPTIONS.md must be rebuildable from disk without re-executing anything.
@@ -211,8 +212,14 @@ def _execute(nb_path: Path, timeout: int) -> tuple[dict, str, str]:
     # Python's per-process string hash orders upstream's feature groups, so without a fixed seed
     # the prior's tables change from one run to the next (docs/AGENTS_MEMORY.md, 24-09-2026).
     # Training fixes it; so does this — the kernel and every draw worker it spawns inherit it.
-    os.environ["PYTHONHASHSEED"] = HASH_SEED
-    km, kc = start_new_kernel(kernel_name="python3", cwd=str(REPO_ROOT), startup_timeout=120,
+    env = os.environ.copy()
+    env["PYTHONHASHSEED"] = HASH_SEED
+    env["CREDITICL_NOTEBOOK_BATCH"] = "1"
+    env.setdefault("CREDITICL_DRAW_WORKERS", "1")
+    for key in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS",
+                "VECLIB_MAXIMUM_THREADS", "BLIS_NUM_THREADS", "POLARS_MAX_THREADS"):
+        env[key] = "1"
+    km, kc = start_new_kernel(kernel_name="python3", env=env, cwd=str(REPO_ROOT), startup_timeout=120,
                               extra_arguments=["--log-level=ERROR"])
     printed: list[str] = []
     error = ""
@@ -394,7 +401,7 @@ def write_all_results(notebooks: tuple[str, ...], keep: dict[str, str] | None = 
     ]
     chapter = None
     for name in names:
-        text = _captured_text(name).strip() or (keep or {}).get(name, "").strip()
+        text = keep[name].strip() if keep is not None and name in keep else _captured_text(name).strip()
         here = chapter_of(name)
         if here and here != chapter:
             lines += ["---", "", f"# {here}", ""]
@@ -422,7 +429,10 @@ def run_all(
     max_workers: int | None = None,
     timeout: int = DEFAULT_TIMEOUT,
 ) -> list[NotebookResult]:
-    """Run notebooks in isolated kernels, then rebuild both summary documents.
+    """Run all notebooks with automatic CPU and memory planning, then rebuild both reports.
+
+    Use max_workers=1 for serial execution. Independent kernels read the same frozen inputs.
+    The returned results follow the requested order regardless of completion order.
 
     Failed batches preserve the last published reports. Both
     documents always cover EVERY notebook; one not run this time keeps its previous block.
@@ -432,48 +442,55 @@ def run_all(
         raise ValueError("Duplicate notebook in execution request")
     if not names:
         return []
-    if max_workers is not None and max_workers < 1:
-        raise ValueError('Worker count must be positive')
-    workers = max_workers or 1
+    plan = capacity(len(names), max_workers)
+    workers = plan.workers
+    _say(f"Running {len(names)} notebook(s) with up to {workers} isolated kernels.")
     everything = discover()
     previous = previous_blocks()
 
-    results: list[NotebookResult] = []
-    started = time.time()
-    if workers == 1:
-        for name in names:
-            result = run_one(name, timeout)
-            results.append(result)
-            _say(f'  [{len(results)}/{len(names)}] {name} {result.seconds:.1f}s')
-            if not result.ok:
-                return results
-    else:
-        results = _parallel(names, timeout, workers, started)
+    try:
+        results: list[NotebookResult] = []
+        started = time.time()
+        if workers == 1:
+            for name in names:
+                result = run_one(name, timeout)
+                results.append(result)
+                _say(f'  [{len(results)}/{len(names)}] {name} {result.seconds:.1f}s')
+                if not result.ok:
+                    return results
+        else:
+            results = _parallel(names, timeout, plan, started)
 
-    if any(not result.ok for result in results):
+        if any(not result.ok for result in results):
+            return sorted(results, key=lambda r: names.index(r.name))
+        write_captions(everything)
+        write_all_results(everything, keep={n: previous.get(n, "") for n in everything if n not in names})
         return sorted(results, key=lambda r: names.index(r.name))
-    write_captions(everything)
-    write_all_results(everything, keep={n: t for n, t in previous.items() if n not in names})
-    _cleanup(names)
-    return sorted(results, key=lambda r: names.index(r.name))
+    finally:
+        _cleanup(names)
 
 
-def _parallel(names, timeout, workers, started):
+def _parallel(names, timeout, plan, started):
+    queue = sorted(names, key=priority)
+    pending = {}
     results = []
-    with ProcessPoolExecutor(max_workers=workers) as pool:
-        futures = {pool.submit(run_one, name, timeout): name for name in names}
-        pending = set(futures)
-        while pending:
-            done, pending = wait(pending, timeout=HEARTBEAT_SECONDS, return_when=FIRST_COMPLETED)
-            for fut in sorted(done, key=lambda f: futures[f]):
-                r = fut.result()
-                results.append(r)
-                _say(f"  [{len(results):>2}/{len(names)}] {'OK    ' if r.ok else 'FAILED'} "
-                     f"{r.name:<32} {r.seconds:6.1f}s  {r.n_figures:2d} figures")
-            if pending and not done:
-                _say(f"  ... {_clock(time.time() - started)} in, not finished yet: "
-                     + ", ".join(sorted(futures[f] for f in pending)))
-
+    with ProcessPoolExecutor(max_workers=plan.workers) as pool:
+        while queue or pending:
+            while (name := plan.choose(queue, pending.values())) is not None:
+                queue.remove(name)
+                pending[pool.submit(run_one, name, timeout)] = name
+            done, _ = wait(pending, timeout=HEARTBEAT_SECONDS, return_when=FIRST_COMPLETED)
+            for future in done:
+                name = pending.pop(future)
+                try:
+                    result = future.result()
+                except Exception as exc:
+                    result = NotebookResult(name, False, 0, 0, f"{type(exc).__name__}: {exc}")
+                results.append(result)
+                _say(f"  [{len(results)}/{len(names)}] {'OK' if result.ok else 'FAILED'} "
+                     f"{name} {result.seconds:.1f}s")
+            if not done:
+                _say(f"  ... {_clock(time.time() - started)} running: " + ", ".join(pending.values()))
     return results
 
 
@@ -524,7 +541,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--only", nargs="+", metavar="STEM",
                         help="notebooks to run: a stem or its start, e.g. 1.3 or 1.")
-    parser.add_argument("--workers", type=int, default=None, help="processes (default 1)")
+    parser.add_argument("--workers", type=int, default=None, help="maximum concurrent kernels (default automatic)")
     parser.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT, help="seconds per notebook")
     parser.add_argument("--summaries-only", action="store_true",
                         help="rebuild both documents from disk, run nothing")
@@ -539,15 +556,12 @@ def main(argv: list[str] | None = None) -> int:
         everything = discover()
         print(f"Rebuilding summaries from disk for all {len(everything)} notebooks")
         print(f"  captions  -> {write_captions(everything)}")
-        print(f"  summaries -> {write_all_results(everything, keep=previous_blocks())}")
+        prior = previous_blocks()
+        print(f"  summaries -> {write_all_results(everything, keep={n: prior.get(n, '') for n in everything})}")
         return 0
 
     if args.workers is not None and args.workers < 1:
         parser.error("--workers must be positive")
-    workers = args.workers or 1
-    _say(f"Running {len(names)} notebook(s), {workers} at a time: {', '.join(names)}")
-    _say("  (a line per notebook as it finishes; 0.2 and 0.3 take longest — they generate "
-         "the prior's tasks, in parallel worker processes)")
     results = run_all(names, max_workers=args.workers, timeout=args.timeout)
     print(summarise(results))
     return 0 if all(r.ok for r in results) else 1

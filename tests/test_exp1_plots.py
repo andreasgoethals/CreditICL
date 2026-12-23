@@ -174,12 +174,15 @@ def test_clustered_defaults_score_above_independent_ones():
     indep = (rng.random(600) < 0.2).astype(float)
     waves = np.repeat((rng.random(12) < 0.2).astype(float), 50)
 
-    def ratio(y):
-        rates = np.array([b.mean() for b in np.array_split(y, 12)])
-        base, per = y.mean(), len(y) // 12
-        return np.std(rates) / max(np.sqrt(base * (1 - base) / per), 1e-12)
+    from matplotlib.collections import LineCollection
 
-    assert ratio(waves) > ratio(indep)
+    ax = e1.plot_default_clustering({
+        "original": [FakeTask(indep, seed=1)],
+        "credit": [FakeTask(waves, seed=2)],
+    }).axes[0]
+    medians = [line.get_segments()[0][0, 1] for line in ax.collections
+               if isinstance(line, LineCollection)]
+    assert len(medians) == 2 and medians[1] > medians[0]
 
 
 def test_difficulty_calibration_clips_a_wild_outlier():

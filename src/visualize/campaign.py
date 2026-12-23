@@ -107,7 +107,7 @@ def health_table(track, exp="exp1", *, components=False):
         telemetry = root / "telemetry.csv"
         if telemetry.is_file():
             frame = pd.read_csv(telemetry)
-            for column, label in (("train_loss", "Last recorded loss"), ("grad_global", "Peak recorded grad norm")):
+            for column, label in (("train_loss", "Last telemetry-step loss"), ("grad_global", "Peak recorded grad norm")):
                 if column in frame:
                     values = pd.to_numeric(frame[column], errors="coerce").dropna()
                     row[label] = float(values.iloc[-1] if column == "train_loss" else values.max()) if len(values) else float("nan")
@@ -167,13 +167,15 @@ def training_summary(track: str, exp: str = "exp1") -> str:
                   "0% is an extra-training control, not a guarantee against forgetting."]
     lines.append("\nB · OPTIMISATION HEALTH")
     runs = tp.load_progress(track, exp)
-    traces = tp.load_loss_logs(track, exp) or runs
+    logs = tp.load_loss_logs(track, exp)
+    traces = logs or runs
+    label = "last 100-update log mean loss" if logs else "last progress-interval mean loss"
     if not traces:
         lines.append("No downloaded loss or progress traces. Training health is unavailable locally.")
     for name, frame in sorted(traces.items()):
         losses = frame.get("train_loss", pd.Series(dtype=float)).dropna()
         lines.append(f"{name}: {int(frame.step.max())} updates recorded; "
-                     f"last recorded training loss {losses.iloc[-1]:.5g}." if len(losses)
+                     f"{label} {losses.iloc[-1]:.5g}." if len(losses)
                      else f"{name}: no finite training loss recorded.")
     if not runs:
         lines += ["\nC · DEVELOPMENT MONITORING", "No downloaded monitoring CSVs; no mixture is selected here.",

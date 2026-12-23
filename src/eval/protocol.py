@@ -279,6 +279,8 @@ def cv_folds(y: np.ndarray, task: str, *, n_folds: int = N_FOLDS, seed: int = 0,
 
     y = np.asarray(y)
     index = np.arange(len(y))
+    if task == "pd" and len(counts := np.unique(y, return_counts=True)[1]) > 2 and counts.min() < n_folds:
+        raise ValueError("Multiclass scoring requires at least n_folds rows per class")
     if groups is not None:
         from sklearn.model_selection import GroupKFold, StratifiedGroupKFold
         if len(groups) != len(y) or len(np.unique(groups)) < n_folds:

@@ -20,6 +20,7 @@ from src.utils import paths
 from src.utils.config import expand_with_seeds, load
 from src.visualize import campaign, style
 from src.visualize import training_plots as training
+from src.visualize.panel_style import finish_checkpoints
 
 METHODS = {"full_wd": "Full CPT · primary LR", "full_wd_lower": "Full CPT · lower LR",
            "no_decay": "Full CPT · no decay", "l2sp": "L2-SP · alpha 0.003",
@@ -36,7 +37,7 @@ def checkpoint_description():
 
 
 def trajectory_caption(track, metric, *, experiment=2):
-    domains = ("credit benchmark only; native-OOD CRPS has different target units across datasets"
+    domains = ("credit benchmark only; OOD targets use training-fold ranges instead of loss fractions"
                if track == "lgd" and metric == "crps" else "credit benchmark and native OOD")
     groups = "four mixtures at each fixed peak rate" if experiment == 2 else "six recipes and both reused full-CPT rates, separated into full-update, DiagScale and LoRA panels"
     return (f"Full-table five-fold {style.metric_label(metric)} against optimizer updates {checkpoint_description()} "
@@ -194,8 +195,8 @@ def training_curves(track, backbone, *, metric="loss"):
 def checkpoint_curves(track, backbone, *, experiment=2, metric=None):
     """Saved-checkpoint benchmarks; explicit steps and complete registered seed pairs."""
     metric = metric or ("roc_auc" if track == "pd" else "r2")
-    # CRPS is in target units: averaging arbitrary native regression scales would
-    # let the largest-scale dataset dominate. Credit LGD shares the [0,1] scale.
+    # Keep CRPS trajectories on the loss-fraction scale. OOD normalization uses
+    # each training fold's range and has a different interpretation.
     domains = ("credit",) if track == "lgd" and metric == "crps" else ("credit", "ood")
     frames = {d: results.benchmark_frames(track, experiment, domain=d) for d in domains}
     scores = {d: results.complete_scores(f, metric, experiment=experiment) for d, f in frames.items()}
@@ -248,6 +249,7 @@ def checkpoint_curves(track, backbone, *, experiment=2, metric=None):
                 ax.axhline(reference, color=style.REFERENCE, linestyle="--")
                 reference_present = True
         row[0].set_ylabel(style.metric_label(metric))
+    finish_checkpoints(axes, MILESTONES)
     fig.suptitle(f"{track.upper()} · {BACKBONES[backbone]} · full-table five-fold {style.metric_label(metric)}")
     handles = [Line2D([], [], color=style.credit_fraction_colour(x) if experiment == 2 else style.METHOD_COLORS[x],
                       marker=style.credit_fraction_marker(x) if experiment == 2 else style.METHOD_MARKERS[x],
@@ -480,7 +482,7 @@ def checkpoint_summary(track, *, experiment=2):
         lines.append(f"{domain} / {style.metric_label(metric)}: " +
                      ("no complete seed/fold groups" if table.empty else "\n" + table.round(5).to_string(na_rep="—")))
     if track == "lgd":
-        lines.append("Native-OOD CRPS is retained per dataset because the targets have different units.")
+        lines.append("OOD CRPS uses training-fold ranges. CRPS trajectories cover credit loss fractions only.")
     return "\n".join(lines)
 
 

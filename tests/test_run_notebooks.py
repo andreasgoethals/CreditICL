@@ -157,6 +157,7 @@ def test_a_partial_run_keeps_the_other_notebooks_summaries(isolated_output) -> N
     assert rn.previous_blocks() == {"a": "OLD A", "b": "OLD B"}
 
     (figures_dir("b") / rn.STDOUT_FILE).write_text("NEW B", encoding="utf-8")  # only b re-ran
+    (figures_dir("a") / rn.STDOUT_FILE).write_text("STALE", encoding="utf-8")
     written = rn.write_all_results(("a", "b"), keep={"a": rn.previous_blocks()["a"]})
     text = written.read_text(encoding="utf-8")
     assert "OLD A" in text and "NEW B" in text and "OLD B" not in text
@@ -334,4 +335,4 @@ def test_the_runner_starts_every_kernel_with_the_training_hash_seed():
 
     source = Path(run_notebooks.__file__).read_text(encoding="utf-8")
     assert run_notebooks.HASH_SEED == "0"
-    assert source.index('os.environ["PYTHONHASHSEED"] = HASH_SEED') < source.index("start_new_kernel(")
+    assert source.index('env["PYTHONHASHSEED"] = HASH_SEED') < source.index("start_new_kernel(")

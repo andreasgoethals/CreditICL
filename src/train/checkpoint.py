@@ -217,7 +217,7 @@ def prune_checkpoints(ckpt_dir: str | Path, *, save_perm_every: int, max_temp: i
         m = STEP_RE.match(entry.name)
         if m:
             step = int(m.group(1))
-            if step not in keep_steps and save_perm_every > 0 and step % save_perm_every != 0:
+            if step not in keep_steps and (save_perm_every <= 0 or step % save_perm_every != 0):
                 temps.append((step, entry))
     temps.sort()
     removed = []

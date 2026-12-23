@@ -71,6 +71,10 @@ def paired_prior_effects(df: pd.DataFrame, metric: str, *, seed: int = 0,
     part = part[part.configuration.isin(involved)]
     if repetitions < 1 or metric not in part or not np.isfinite(part[metric]).all():
         raise ValueError("Finite scores and a positive bootstrap count are required")
+    if "info_checkpoint_step" in part:
+        steps = part.groupby("identity").info_checkpoint_step.nunique(dropna=False)
+        if (steps > 1).any():
+            raise ValueError("Select one checkpoint step per run before comparing mixtures")
     cells = part.groupby(["configuration", "identity", "dataset"])[metric].mean()
     scores = cells.groupby(level=[0, 2]).mean().unstack("dataset")
     rng = np.random.default_rng(seed)

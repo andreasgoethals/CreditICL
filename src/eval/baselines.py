@@ -289,12 +289,21 @@ class _TFMBaseline(Baseline):
             return X, y
         rng = np.random.default_rng(self.seed)
         if self.task == "pd":
-            pos = np.flatnonzero(y >= 0.5)
-            neg = np.flatnonzero(y < 0.5)
-            per = cap // 2
-            take_pos = rng.choice(pos, size=min(per, len(pos)), replace=False)
-            take_neg = rng.choice(neg, size=min(cap - len(take_pos), len(neg)), replace=False)
-            keep = np.concatenate([take_pos, take_neg])
+            classes, counts = np.unique(y, return_counts=True)
+            if len(classes) < 2 or cap < len(classes):
+                raise ValueError("Balanced capped contexts require capacity for every class")
+            # Allocate scarce classes first, then divide the remaining capacity.
+            # Sample positives first on binary tasks to preserve the seeded protocol.
+            sizes = np.zeros_like(counts)
+            remaining = cap
+            for i, index in enumerate(np.argsort(counts, kind="stable")):
+                sizes[index] = min(counts[index], remaining // (len(classes) - i))
+                remaining -= sizes[index]
+            if len(classes) == 2:
+                sizes[1] = min(counts[1], max(cap // 2, cap - counts[0]))
+                sizes[0] = cap - sizes[1]
+            keep = np.concatenate([rng.choice(np.flatnonzero(y == classes[j]), size=sizes[j], replace=False)
+                                   for j in reversed(range(len(classes)))])
             rng.shuffle(keep)
         else:
             keep = rng.choice(len(X), size=cap, replace=False)

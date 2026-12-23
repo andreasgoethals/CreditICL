@@ -152,7 +152,7 @@ def report_weights(model: Any, log) -> None:
     for name, p in model.named_parameters():
         f = p.detach().float()
         n_bad = int((~torch.isfinite(f)).sum())
-        mx = float(f.abs().max()) if bool(torch.isfinite(f).any()) else float("inf")
+        mx = float(f[torch.isfinite(f)].abs().max()) if bool(torch.isfinite(f).any()) else float("inf")
         ranked.append((mx, name, n_bad))
         if n_bad:
             log(f"  NON-FINITE PARAMETER {name}: {n_bad}/{f.numel()}")
@@ -257,7 +257,7 @@ def main() -> int:
         perm = rng.permutation(n)
         ci, ti = perm[:ctx_n], perm[ctx_n : ctx_n + args.max_test_rows]
         Xc, yc, Xt = X[ci], y[ci], X[ti]
-        # Exactly what the progress scorer does: impute from the CONTEXT only.
+        log("Historical input probe with context-only imputation, before progress normalisation")
         med = np.nan_to_num(np.nanmedian(Xc, axis=0))
         Xc = np.where(np.isfinite(Xc), Xc, med)
         Xt = np.where(np.isfinite(Xt), Xt, med)

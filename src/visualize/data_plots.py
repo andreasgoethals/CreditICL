@@ -30,9 +30,8 @@ import numpy as np
 import pandas as pd
 
 from src.data.dataset_registry import datasets_for_task, display_name, is_proprietary, sort_key
-from src.data.pipeline import ensure_processed, load_processed
-from src.utils.target_stats import target_stats
 from src.visualize import style
+from src.visualize.plot_data import load_plot_data
 
 
 def feature_policy_inventory(by_task: dict[str, dict]) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -65,19 +64,12 @@ def feature_policy_inventory(by_task: dict[str, dict]) -> tuple[pd.DataFrame, pd
 
 
 def load_all(task: str, *, verbose: bool = True) -> dict[str, Any]:
-    """Load every processed dataset for a task, preprocessing any that are missing.
-
-    Returns {slug: ProcessedDataset}. A dataset that cannot be loaded is skipped
-    with a message rather than killing the notebook — one broken raw file should
-    not stop you looking at the other twenty.
-    """
+    """Read processed inputs without rebuilding caches. Report absent datasets."""
     out: dict[str, Any] = {}
     for slug in datasets_for_task(task):
         try:
-            if not is_proprietary(slug):
-                ensure_processed(task, slug)
-            out[slug] = load_processed(task, slug)
-        except Exception as exc:  # noqa: BLE001 — a notebook wants to keep going
+            out[slug] = load_plot_data(task, slug)
+        except FileNotFoundError as exc:
             if verbose:
                 detail = "" if is_proprietary(slug) else f": {exc}"
                 print(f"  skipped {task}/{display_name(slug)}: {type(exc).__name__}{detail}")
@@ -92,7 +84,8 @@ def summary_table(datasets: dict[str, Any], task: str) -> pd.DataFrame:
     rows = []
     for slug, ds in sorted(datasets.items(), key=lambda item: sort_key(item[0])):
         y = np.asarray(ds.y, dtype=float)
-        st = target_stats(y)
+        near_zero = float(np.mean(np.abs(y) <= 1e-4))
+        near_one = float(np.mean(np.abs(y - 1) <= 1e-4))
         private = is_proprietary(slug)
         rec = {
             "dataset": display_name(slug),
@@ -105,9 +98,9 @@ def summary_table(datasets: dict[str, Any], task: str) -> pd.DataFrame:
         if task == "lgd":
             rec.update(
                 {
-                    "mass at 0": round(st["frac_at_min"], 4),
-                    "mass at 1": round(st["frac_at_max"], 4),
-                    "boundary mass": round(st["frac_at_min"] + st["frac_at_max"], 4),
+                    "within 1e-4 of 0": round(near_zero, 4),
+                    "within 1e-4 of 1": round(near_one, 4),
+                    "boundary mass": round(near_zero + near_one, 4),
                     "mean": round(float(y.mean()), 4),
                     "in [0,1]": bool(y.min() >= 0 and y.max() <= 1),
                 }
@@ -153,7 +146,8 @@ def plot_lgd_targets(datasets: dict[str, Any], ncols: int = 4):
     small = style.PANEL_TEXT
     for ax, (slug, ds) in zip(flat, items):
         y = np.asarray(ds.y, dtype=float)
-        st = target_stats(y)
+        near_zero = float(np.mean(np.abs(y) <= 1e-4))
+        near_one = float(np.mean(np.abs(y - 1) <= 1e-4))
         # Share of rows per bin, with its axis: the height of an atom against the interior IS the
         # content of this figure, and a panel without y ticks could not say it.
         if is_proprietary(slug):
@@ -165,11 +159,11 @@ def plot_lgd_targets(datasets: dict[str, Any], ncols: int = 4):
                     color=style.REAL, alpha=0.9, linewidth=0)
         # Mark the boundaries explicitly; in a 40-bin histogram an exact atom at 0 and a
         # cluster near 0.02 look identical, and only one of them is the point.
-        for edge, frac in ((y.min(), st["frac_at_min"]), (y.max(), st["frac_at_max"])):
+        for edge, frac in ((0, near_zero), (1, near_one)):
             if frac > 0.01:
                 ax.axvline(edge, color=style.WARN, lw=0.9, ls="--", alpha=0.85)
         # Explicit line break reserves space for the endpoint-mass annotation.
-        mass = float(np.mean((np.abs(y) <= 1e-4) | (np.abs(y-1) <= 1e-4)))
+        mass = near_zero + near_one
         name = display_name(slug)
         ax.set_title(f"{name}\n{mass:.0%} near 0 or 1",
                      fontsize=small, loc="left", pad=3)
@@ -534,9 +528,10 @@ def plot_feature_correlations(
 def _correlation_matrix(ds: Any, max_rows: int = 5000, seed: int = 0) -> np.ndarray:
     """Feature-feature Pearson correlations on a fixed RANDOM sample of rows (a file's first rows
     encode its ordering), columns that are entirely missing or constant removed."""
-    X = np.asarray(ds.X, dtype=float)
+    X = np.asarray(ds.X)
     if X.shape[0] > max_rows:
         X = X[np.sort(np.random.default_rng(seed).choice(X.shape[0], max_rows, replace=False))]
+    X = np.asarray(X, dtype=float)
     keep = ~np.all(np.isnan(X), axis=0)
     X = np.nan_to_num(X[:, keep], nan=0.0)
     # Drop constant columns: their correlation is undefined and numpy would return NaN for the
@@ -563,12 +558,12 @@ def leakage_check(datasets: dict[str, Any], task: str, top_k: int = 3) -> pd.Dat
     for slug, ds in datasets.items():
         if is_proprietary(slug):
             continue
-        X = np.asarray(ds.X, dtype=float)
+        X = np.asarray(ds.X)
         y = np.asarray(ds.y, dtype=float)
         names = list(ds.feature_names)
         scores = []
         for j in range(X.shape[1]):
-            col = X[:, j]
+            col = np.asarray(X[:, j], dtype=float)
             ok = ~np.isnan(col)
             if ok.sum() < 50 or col[ok].std() == 0:
                 continue

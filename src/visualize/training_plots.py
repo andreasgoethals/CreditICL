@@ -328,7 +328,8 @@ def dataset_roles(track: str, exp: str = "exp1") -> dict[str, str]:
     ev = cfg.get("eval") or {}
     roles = {str(d).split(".", 1)[-1]: "holdout" for d in ev.get("holdout_datasets") or []}
     roles.update({str(d).split(".", 1)[-1]: "development" for d in ev.get("dev_datasets") or []})
-    return roles
+    from src.data.private_data import publication_text
+    return {publication_text(name): role for name, role in roles.items()}
 
 
 def comparable_datasets(runs: dict[str, pd.DataFrame], metric: str,
@@ -715,22 +716,27 @@ def training_loss(track: str, exp: str = "exp1"):
     median of each share drawn bold.
 
     From the job logs (`load_loss_logs`: every 100 steps from step 100) when downloaded, so the
-    steep fall of the first ~1,000 steps is visible; the logged loss is one batch's, so each arm is
+    steep fall of the first ~1,000 steps is visible; each log point averages a window of updates. Each arm is
     a rolling mean over five points. The loss is computed on each arm's OWN synthetic tasks, so its
     level is a property of the prior (our credit prior's tasks are easier, the band filter keeps
     harder ones), not of how well the arm learned: read each line's shape — does it descend, does
     it diverge — never one line's level against another's.
     """
     runs = load_progress(track, exp)
-    agg = _aggregate(runs)
     style.apply()
     # The full curve from the job logs when they were downloaded — every 100 steps from step 100,
     # across restarts; otherwise the progress CSVs' every-625-steps points.
-    curves = load_loss_logs(track, exp) or {n: df.dropna(subset=["train_loss"]) for n, df in runs.items()}
+    curves = {}
+    for name, frame in (load_loss_logs(track, exp) or runs).items():
+        if {"step", "train_loss"}.issubset(frame):
+            valid = frame.replace([np.inf, -np.inf], np.nan).dropna(subset=["step", "train_loss"])
+            if len(valid) >= 2:
+                curves[name] = valid.sort_values("step")
     if not curves:
         return _placeholder("no loss logs in output/experiment_<N>/runs/ yet")
     fig, ax = plt.subplots(figsize=style.figsize(style.WIDTH_FULL, 0.46))
-    steps = [int(d["step"].min()) for d in curves.values() if len(d)] + [100]
+    agg = _aggregate({name: frame for name, frame in runs.items() if name in curves and "step" in frame})
+    steps = [int(d["step"].min()) for d in curves.values()] + [100]
     grid = np.geomspace(max(1, min(steps)), max(int(d["step"].max()) for d in curves.values()), 80)
     by_cf: dict[float, list] = {}
     for name, d in curves.items():

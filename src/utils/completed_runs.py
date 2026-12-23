@@ -21,6 +21,26 @@ ALIAS_IMPLEMENTATION = "c210d0f7765bd96ab610d23ccad5f6e4d1d0b702bdb437ce37bee8f6
 
 STANDARD_TARGET_IMPLEMENTATION = "9b92584bd26412aa049b632695417a9a16fe58e23e4ff3f025bd707e3c096eb4"
 
+# The replay repair changes training. Older completed arms can still be analysed,
+# but only the original executable can resume their checkpoints.
+REPLAY_IMPLEMENTATION = "2d3c6a4d47c6efc02155f9047a14f54be1bacf9e858ac64040b624f58ae9f351"
+CORRECTED_LGD_RECIPES = frozenset({
+    "1e875e837e0352ac3d0d71c8706a4da594d0c9316afd57cd2a23fd9ea81f57ca",
+    "3b85f98669747bebd45ad279c0f309b9bd50ae0530d65ce57e12971426d78d96",
+    "3b9bf931aa6df8c86ba81bdced817fa88946d42cb03a82707b4d57ed4380a845",
+    "4d88f8cb024015cb5fb497503a6eed8b4e7364611e79dcb3ae63b5afcd2607c2",
+    "5516d0e57ab2618f5089fcf77e1b1def9e8807f817d672b2f35fdb3becad8980",
+    "8eff3f5ac25d122a2f987bff56da55c65ab44b186a1284cd2ccb48ef7d545b93",
+    "a7b06fd5660c599f017d1ae7fae21f0712852baf16be9d6285afaa142deb0c7c",
+    "bef9cf128cbcfc4b6ce7f01135738577875cf9cebe1b4a38831882907e51c0dd",
+    "1fbcf9183803d807a0f921e2f608ed3a6610e9527acdcd1a09650f8bbb27bd05",
+    "36368be678e956873ea7c100488f97bd1da6c8f77e5cad39ce96f9bfdd4f8368",
+    "4990c59625fe16d85e0f7c091345c33ae681c1e7d226d6babc459f30bdccea11",
+    "9d5d0acaeadcfb45c16a254b698139477402a791cc12ad58660ec95a9281c7ec",
+    "ab48841dd7b3a984d15d53a5c995c11cb3c0cf2e9e7d7fccb91655c89507a160",
+    "bd3be282a4688c9520714bfe07314af408eae707e9abe5c1e8076d0d504cefc4",
+})
+
 # Exact unchanged Exp2/3 recipes; completion/evaluation only, never live resume.
 UNCHANGED_TARGET_FIX_RECIPES = frozenset({
     "02956c2457869cef1d4b48adfa6dc4a4af00c61c6e28c5d4dcf3d800d4421d6f",
@@ -69,7 +89,7 @@ UNCHANGED_TARGET_FIX_RECIPES = frozenset({
 
 # Dataset aliases change presentation and monitoring keys. Completed recipes
 # retain their weight provenance. Resumable jobs still use the original source.
-_COMPLETION_IMPLEMENTATIONS = {REVIEWED_IMPLEMENTATION, ALIAS_IMPLEMENTATION, STANDARD_TARGET_IMPLEMENTATION}
+_COMPLETION_IMPLEMENTATIONS = {REVIEWED_IMPLEMENTATION, ALIAS_IMPLEMENTATION, STANDARD_TARGET_IMPLEMENTATION, REPLAY_IMPLEMENTATION}
 
 # PD/LGD, original main mixtures and five component removals. Seed is checked
 # separately; 25% was completed under OCT26_IMPLEMENTATION. Digests include
@@ -152,6 +172,17 @@ def validate_completed_training(summary: dict[str, Any], current: dict[str, Any]
 
     if summary.get("training_fingerprint") == preflight.training_fingerprint():
         return
+    if (isinstance(saved, dict) and summary.get("completed") is True
+            and preflight.training_implementation_fingerprint() == REPLAY_IMPLEMENTATION
+            and summary.get("training_fingerprint") == preflight.training_fingerprint_for(STANDARD_TARGET_IMPLEMENTATION)
+            and recipe_digest(current) in UNCHANGED_TARGET_FIX_RECIPES | CORRECTED_LGD_RECIPES
+            and recipe_digest(saved) == recipe_digest(current)
+            and type(current.get("seed")) is int and current["seed"] in (0, 1)
+            and saved.get("seed") == current["seed"]
+            and summary.get("steps") == 1500 and summary.get("skipped_tasks", 0) == 0
+            and summary.get("datasets_seen") == 1500 * current["train"]["batch_size"]):
+        validate_resume_config(saved, current)
+        return
     if reviewed_target_fix_completion(summary, current, saved):
         validate_resume_config(saved, current)
         return
@@ -167,6 +198,8 @@ def validate_completed_training(summary: dict[str, Any], current: dict[str, Any]
             and saved.get("seed") == current["seed"]
             and preflight.training_implementation_fingerprint() in _COMPLETION_IMPLEMENTATIONS
             and (summary.get("training_fingerprint") in {
+                    *([preflight.training_fingerprint_for(STANDARD_TARGET_IMPLEMENTATION)]
+                      if preflight.training_implementation_fingerprint() == REPLAY_IMPLEMENTATION else []),
                     preflight.training_fingerprint_for(PREVIOUS_IMPLEMENTATION),
                     preflight.training_fingerprint_for(CONTEXT_FIX_PREDECESSOR),
                     preflight.training_fingerprint_for(REVIEWED_IMPLEMENTATION),
@@ -213,7 +246,7 @@ def reviewed_context_fix_state(state: dict, current: dict, saved: dict | None,
     from src.utils import preflight
 
     implementation = preflight.training_implementation_fingerprint()
-    if (implementation == STANDARD_TARGET_IMPLEMENTATION
+    if (implementation in {STANDARD_TARGET_IMPLEMENTATION, REPLAY_IMPLEMENTATION}
             and current.get("architecture") == "tabpfn3" and current.get("task") == "lgd"):
         return False
     permitted = {CONTEXT_FIX_PREDECESSOR}
@@ -246,7 +279,7 @@ def reviewed_context_fix_state(state: dict, current: dict, saved: dict | None,
 def reviewed_target_fix_completion(state: dict, current: dict, saved: dict | None) -> bool:
     """Keep completed unchanged arms usable without accepting retired LGD targets."""
     from src.utils import preflight
-    return bool(preflight.training_implementation_fingerprint() == STANDARD_TARGET_IMPLEMENTATION
+    return bool(preflight.training_implementation_fingerprint() in {STANDARD_TARGET_IMPLEMENTATION, REPLAY_IMPLEMENTATION}
         and isinstance(saved, dict)
         and not (current.get("architecture") == "tabpfn3" and current.get("task") == "lgd")
         and recipe_digest(current) in UNCHANGED_TARGET_FIX_RECIPES

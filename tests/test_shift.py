@@ -112,10 +112,9 @@ def test_covariate_shift_makes_the_query_range_unseen(table):
         col, cut = meta["shift_feature"], meta["shift_cut"]
         ctx, qry = Xo[:cut, col], Xo[cut:, col]
         assert ctx.mean() != qry.mean()
-        # One side's whole range sits beyond the other's midpoint.
-        assert ctx.max() <= qry.max() or ctx.min() >= qry.min()
+        assert ctx.max() <= qry.min() or ctx.min() >= qry.max()
         return
-    pytest.skip("no covariate draw in 10 tries")
+    pytest.fail("no covariate draw in 10 tries")
 
 
 def test_prior_prob_shift_moves_the_base_rate(table):
@@ -180,20 +179,23 @@ def test_prior_prob_shift_never_empties_a_side_of_a_class():
 
 
 def test_selection_shift_poses_reject_inference(table):
-    """Reject inference: the context is the approved (low-risk) book and the query reaches the
-    rejected region, so the query is systematically riskier than the context — and no row is
-    dropped, which is what separates it from support truncation."""
+    """A noiseless one-feature policy separates approval scores without reading labels."""
     X, y = table
+    X = X[:, :1]
     weights = {"selection": 1.0, "cohort": 0.0, "covariate": 0.0, "prior_prob": 0.0}
+    policy = {**CFG, "kind_weights": weights, "selection_sharpness": 1.0}
     for seed in range(10):
-        Xo, yo, meta = apply_shift(PriorRNG(seed), X, y, {**CFG, "kind_weights": weights})
+        Xo, yo, meta = apply_shift(PriorRNG(seed), X, y, policy)
         if meta["shift"] != "selection":
             continue
-        other_X, _, _ = apply_shift(PriorRNG(seed), X, 1 - y, {**CFG, "kind_weights": weights})
+        cut = meta["shift_cut"]
+        ctx, qry = Xo[:cut, 0], Xo[cut:, 0]
+        assert ctx.max() <= qry.min() or ctx.min() >= qry.max()
+        other_X, _, _ = apply_shift(PriorRNG(seed), X, 1 - y, policy)
         assert torch.equal(Xo, other_X), "an underwriting policy cannot inspect future realised labels"
         assert torch.allclose(yo.sort().values, y.sort().values), "a row was dropped or invented"
         return
-    pytest.skip("no selection draw in 10 tries")
+    pytest.fail("no selection draw in 10 tries")
 
 
 def test_tiny_tables_decline_gracefully():

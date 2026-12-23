@@ -59,22 +59,18 @@ def isolated_output(tmp_path, monkeypatch) -> Path:
     logs and run records hang off `outputs_dir()`, which ignores staging and stays in the repo,
     so a test that set only staging wrote into the real output tree and left files behind.
     """
-    import importlib
-
     from src.utils import paths
 
     for name in paths.PROJECT_ENV_VARS:
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("VSC_DATA", str(tmp_path / "vsc_data"))
     monkeypatch.setenv(paths.STAGING_ENV_VARS[0], str(tmp_path / "staging"))
-    importlib.reload(paths)
     # Fail loudly rather than write into the real tree. Both tiers, because they resolve
     # through different branches and only the big one follows staging.
     for resolved in (paths.outputs_dir(), paths.big_outputs_dir(), paths.logs_dir(),
                      paths.pretrained_dir(), paths.ood_cache_dir()):
         assert tmp_path in resolved.parents, f"not isolated: {resolved} is outside {tmp_path}"
     yield tmp_path
-    importlib.reload(paths)
 
 
 @pytest.fixture

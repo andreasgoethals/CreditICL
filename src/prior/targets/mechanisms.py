@@ -112,7 +112,7 @@ def sample_cohort_factor(
     draws = rng.randn(n_cohorts) * sd
     for c in range(n_cohorts):
         shock[edges[c] : edges[c + 1]] = draws[c]
-    return shock, {"cohorts": n_cohorts, "cohort_sd": round(sd, 4)}
+    return shock, {"cohorts": n_cohorts, "cohort_sd": sd}
 
 
 # ---------------------------------------------------------------------------
@@ -396,10 +396,9 @@ def pd_vasicek(
 
     Three properties this gives that a plain quantile cut on a latent does not:
 
-    * **the base rate is exact IN EXPECTATION** — the threshold is `Phi^-1(PD)`, but the
-      realised rate deliberately varies with the systematic draw `Z` (a good year or a bad
-      one), the way a real book's does, and the cohort shock's SD is itself sampled. It is
-      not exact on any one sample, so `realised_base_rate` is reported alongside the target;
+    * The threshold accounts for the systematic SD under the Gaussian
+      model. Registered PD recipes use unit SD. The realised rate varies
+      with the draw of the common factor and is reported alongside the target.
     * **defaults are correlated** through `Z`, so the realised rate varies between cohorts the
       way a real book's does. A row-permutation-invariant model cannot recover which rows share
       a cohort, so this correlation is not learnable *within* one table — it reaches the model
@@ -448,9 +447,11 @@ def pd_vasicek(
 
     macro_scale = float(cfg.get("macro_scale", 1.0))
     asset = macro_scale * math.sqrt(rho) * z + math.sqrt(1.0 - rho) * eps
-    # Removing the common factor must not also change the marginal default rate.
-    # At scale=0 this is exactly eps < Phi^-1(PD); scale=1 retains the original model.
-    asset_sd = math.sqrt(1.0 - rho + macro_scale ** 2 * rho)
+    # A degenerate cohort draw was replaced by a single standard normal above.
+    factor_sd = float(cfg.get("systematic_sd", 1.0)) if z is shock else 1.0
+    if not math.isfinite(factor_sd) or factor_sd < 0:
+        raise ValueError("Invalid systematic SD")
+    asset_sd = math.sqrt(1.0 - rho + (macro_scale * factor_sd) ** 2 * rho)
     threshold = asset_sd * float(_normal_icdf(torch.tensor([pd_rate])).item())
     y = (asset < threshold).float()
 
@@ -543,6 +544,7 @@ def apply_pd_mechanism(
         meta.update(woe_meta)
 
     shock, cohort_meta = sample_cohort_factor(rng, latent.numel(), cfg.get("cohort", {}))
+    cfg = dict(cfg, systematic_sd=cohort_meta["cohort_sd"])
     y, mech_meta = pd_vasicek(rng, latent, cfg, shock)
     meta.update(cohort_meta)
     meta.update(mech_meta)
