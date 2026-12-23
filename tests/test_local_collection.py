@@ -96,3 +96,29 @@ def test_storage_advice_does_not_authorize_data_fallback_or_foreign_directory_mo
     out = capsys.readouterr().out
     assert 'Submit away' not in out and '.foreign' not in out and 'fallback to $VSC_DATA works' not in out
     assert ('Experiment 0' if writable else 'no fallback to DATA') in out
+
+
+def test_storage_probes_only_project_destinations_and_preserves_group_access(tmp_path, monkeypatch):
+    from src.utils import check_storage, paths
+
+    project = tmp_path / "CreditICL"
+    project.mkdir()
+    target = project / "output"
+    target.mkdir()
+    monkeypatch.setattr(paths, "staging_root", lambda: tmp_path)
+    for name in ("big_outputs_dir", "ood_cache_dir", "outputs_dir", "pretrained_dir",
+                 "prior_cache_root", "processed_dir"):
+        monkeypatch.setattr(paths, name, lambda: target)
+    monkeypatch.setattr(check_storage.sys, "argv", ["check_storage", "--fix"])
+    monkeypatch.setattr(check_storage.os, "getuid", lambda: target.stat().st_uid, raising=False)
+    probes, changes = [], []
+
+    def probe(path):
+        probes.append(path)
+        return bool(changes), "fixture"
+
+    monkeypatch.setattr(check_storage, "_can_write", probe)
+    monkeypatch.setattr(Path, "chmod", lambda path, mode: changes.append((path, mode)))
+    assert check_storage.main() == 0
+    assert set(probes) == {target}
+    assert changes == [(target, target.stat().st_mode | 0o300)]

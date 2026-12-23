@@ -83,7 +83,6 @@ def main() -> int:
         pretrained_dir,
         prior_cache_root,
         processed_dir,
-        staging_root,
     )
 
     print("=" * 78)
@@ -94,8 +93,9 @@ def main() -> int:
     # THE ORDER IS THE DIAGNOSIS. `checkpoints` was the only one that failed on 14-08-2026
     # while `processed` and `results` on the same staging root wrote fine — which is exactly
     # how you know the project directory is healthy and one subdirectory is not.
+    # The container binds the project subtree. Its allocation parent may be
+    # read-only and must never be probed or chmodded as a project target.
     targets: list[tuple[str, Path]] = [
-        ("staging root", staging_root()),
         ("big output tree (our checkpoints)  <- the tier that failed", Path(big_outputs_dir())),
         ("released weights", Path(pretrained_dir())),
         ("processed data", Path(processed_dir())),
@@ -153,9 +153,8 @@ def main() -> int:
                     print("  No permission change: ownership is not verified for this user.")
                     continue
                 try:
-                    # setgid so anything created here keeps the project group, which is what
-                    # lets a second person in the group write to it later.
-                    path.chmod(path.stat().st_mode | 0o2770)
+                    # Preserve existing ACL masks and group/other access.
+                    path.chmod(path.stat().st_mode | stat.S_IWUSR | stat.S_IXUSR)
                     ok2, why2 = _can_write(path)
                     print(f"  after chmod: {'OK' if ok2 else 'still failing — ' + why2}")
                     if ok2:
