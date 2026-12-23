@@ -106,18 +106,18 @@ A successful local run saves the full results, including inline figures, in the 
 notebook intact. VSC attempts use isolated storage. For an explicitly separate review,
 set `CREDITICL_NOTEBOOK_OUTPUT_ROOT` to a fresh absolute directory outside the checkout.
 
-### Publishing without embedded figures
+### Publishing inline figures on GitHub
 
-Git carries the reviewed source, execution counts and text results. For a fresh checkout,
+Git carries the reviewed source, execution counts, text results and inline PNG plots. For a fresh checkout,
 run `python -IB src/utils/notebook_filter.py --install` once from the project root using
 a stable Python interpreter. This installs a Git clean filter for this repository only.
 Reinstall after changing the filter or moving the checkout or interpreter. The filter
-removes figure outputs, errors and diagnostic streams from Git's copy when staging.
-The files open in Jupyter retain their plots. Checking out a different notebook revision
-can replace the local render, so rerun the notebook to see its figures again.
+removes errors and diagnostic streams when staging. Both Jupyter and GitHub display
+the saved plots without external image files. Keep standalone exports out of Git.
 
 Review the staged diff and run `python -m src.utils.check_publication --staged` before
-committing. The filter does not check the text for private data or remove attachments.
+committing. Inspect every plot for private data. The check validates PNG format and
+rejects attachments and standalone figure files. It cannot review the pixels for you.
 
 Exported vector PDFs use the shared A4
 style and carry captions in the notebook's figure manifest. The two compiled reports provide

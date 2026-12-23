@@ -88,7 +88,7 @@ lock. After an intentional dependency change, regenerate it with
 
 To compare against an authorized baseline, set `CREDITICL_BASELINE_PROCESSED` to the directory containing its PD and LGD tables. Without it, the optional cross-project comparison is skipped.
 
-The public notebooks contain code and text results. Reproduction requires authorized
+The public notebooks show the reviewed figures inline alongside code and text results. Reproduction requires authorized
 data, a verified [analysis snapshot](documentation/RESULTS.md), and the [notebook steps](notebooks/README.md).
 Running the notebooks locally saves inline figures directly in the same files under `notebooks/`.
 PDF exports stay under `output/figures/`. Model weights stay on the cluster.

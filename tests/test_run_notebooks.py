@@ -333,7 +333,7 @@ def test_local_notebook_publishing_stays_in_place(tmp_path, monkeypatch):
     assert json.loads((tmp_path / "review" / "executed" / source.name).read_text()) == executed
 
 
-def test_git_filter_preserves_source_text_counts_and_local_figures():
+def test_git_filter_preserves_inline_png_source_text_and_counts():
     from src.utils.notebook_filter import publication_notebook
 
     text = {"output_type": "stream", "name": "stdout", "text": "OK"}
@@ -342,7 +342,7 @@ def test_git_filter_preserves_source_text_counts_and_local_figures():
     cell = {"source": ["plot()"], "execution_count": 1, "outputs": [image, warning, text]}
     local = {"cells": [cell]}
     public = publication_notebook(local)
-    assert public["cells"] == [{**cell, "outputs": [text]}]
+    assert public["cells"] == [{**cell, "outputs": [image, text]}]
     assert publication_notebook(public) == public
     assert local["cells"][0]["outputs"] == [image, warning, text]
 

@@ -1,4 +1,4 @@
-"""Git clean filter for this checkout's reviewed, text-only notebook publication."""
+"""Git clean filter for this checkout's reviewed notebook publication."""
 
 import json
 import shlex
@@ -8,15 +8,13 @@ from pathlib import Path
 
 
 def publication_notebook(notebook: dict) -> dict:
-    """Keep local plots and diagnostics out of the index. Preserve sources and counts."""
+    """Keep inline PNG figures and text. Omit local diagnostic streams and errors."""
     cells = []
     for cell in notebook["cells"]:
         if "outputs" in cell:
             outputs = [
                 record for record in cell["outputs"]
                 if record.get("name") != "stderr" and record.get("output_type") != "error"
-                and not any(mime.startswith("image/") or mime == "application/pdf"
-                            for mime in record.get("data", {}))
             ]
             cell = {**cell, "outputs": outputs}
         cells.append(cell)

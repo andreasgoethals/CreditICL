@@ -21,7 +21,7 @@ attributed to the wrong notebook.
 A REAL JUPYTER KERNEL, AND THE OUTPUTS ARE SAVED INTO THE NOTEBOOK: each notebook runs cell by
 cell in a fresh IPython kernel, exactly as *Run All* does, and every output — printed text,
 inline figures and errors — is captured. Failed executions leave the previous notebook intact.
-A checkout-local Git filter keeps inline figures out of the published text.
+A checkout-local Git filter keeps inline PNG figures and omits diagnostic streams.
 
 THE RUNNER DOES NOT SAVE FIGURES; each notebook does, through `FigureSaver`, so an interactive
 *Run All* produces exactly the same PDFs. The runner adds parallelism and the two documents.

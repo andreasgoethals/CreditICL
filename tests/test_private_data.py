@@ -89,6 +89,33 @@ def test_publication_check_reads_saved_outputs_and_does_not_report_secrets(restr
     assert not list(findings("raw_private_amount.public_component", ["raw_private_amount"], []))
 
 
+def test_publication_allows_inline_png_but_rejects_attachments_and_other_media():
+    import base64
+    import io
+
+    from PIL import Image
+
+    from src.utils.check_publication import _valid_notebook_media
+
+    stream = io.BytesIO()
+    Image.new("RGB", (4, 4)).save(stream, "PNG")
+    png = base64.b64encode(stream.getvalue()).decode()
+    data = {"image/png": [png], "text/plain": "figure"}
+    cell = {"cell_type": "code", "outputs": [{"output_type": "display_data", "data": data}]}
+    assert _valid_notebook_media([cell])
+    data["text/html"] = "<table><tr><td>12</td></tr></table>"
+    assert _valid_notebook_media([cell])
+    data["text/html"] = '<img src="local.png">'
+    assert not _valid_notebook_media([cell])
+    del data["text/html"]
+    assert not _valid_notebook_media([{**cell, "attachments": {"file": data}}])
+    assert not _valid_notebook_media([{**cell, "cell_type": "markdown"}])
+    for mime, value in (("image/png", "invalid"), ("image/svg+xml", "svg"), ("application/pdf", png)):
+        assert not _valid_notebook_media([{"cell_type": "code", "outputs": [
+            {"output_type": "display_data", "data": {mime: value}}
+        ]}])
+
+
 def test_explicit_missing_configuration_fails_closed(tmp_path, monkeypatch):
     monkeypatch.setenv("CREDITICL_PRIVATE_DATA", str(tmp_path / "missing.py"))
     with pytest.raises(FileNotFoundError, match="local dataset configuration"):

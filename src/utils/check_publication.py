@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import argparse
+import base64
+import io
 import json
 import re
 import subprocess
@@ -18,7 +20,7 @@ def _decode(path: str, data: bytes) -> str:
     if path.lower().endswith(".pdf"):
         result = subprocess.run(
             ["pdftotext", "-layout", "-enc", "UTF-8", "-", "-"],
-            input=data, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            input=data, check=True, capture_output=True,
         )
         data = result.stdout
     text = data.decode("utf-8-sig")
@@ -31,6 +33,43 @@ def _decode(path: str, data: bytes) -> str:
                     bundle.pop(mime, None)
         return json.dumps(notebook, indent=1, ensure_ascii=False)
     return text
+
+
+def _valid_notebook_media(cells: list[dict]) -> bool:
+    """Allow only inline PNG plots in code outputs. Review their content separately."""
+    from PIL import Image
+
+    for cell in cells:
+        if cell.get("attachments"):
+            return False
+        for record in cell.get("outputs", []):
+            if record.get("output_type") == "error" or record.get("name") == "stderr":
+                return False
+            bundle = record.get("data", {})
+            if set(bundle) - {"text/plain", "text/html", "image/png"}:
+                return False
+            # Pandas emits HTML tables alongside plain text. Reject embedded media there too.
+            html = "".join(bundle.get("text/html", ""))
+            if re.search(r"<\s*(?:img|svg|object|embed|iframe|script)\b|data:(?:image/|application/pdf)", html, re.I):
+                return False
+            if "image/png" not in bundle:
+                continue
+            if cell.get("cell_type") != "code" or record.get("output_type") not in {"display_data", "execute_result"}:
+                return False
+            try:
+                encoded = "".join(bundle["image/png"])
+                raw = base64.b64decode("".join(encoded.split()), validate=True)
+                with Image.open(io.BytesIO(raw), formats=["PNG"]) as image:
+                    image.verify()
+                with Image.open(io.BytesIO(raw), formats=["PNG"]) as image:
+                    image.load()
+                    if set(image.info) - {"Software", "dpi"} or image.is_animated:
+                        return False
+                    if "Software" in image.info and not image.info["Software"].startswith("Matplotlib version"):
+                        return False
+            except (OSError, ValueError, TypeError, SyntaxError, Image.DecompressionBombError):
+                return False
+    return True
 
 
 def findings(text: str, columns: list[str], row_counts: list[int]):
@@ -79,7 +118,8 @@ def main() -> int:
     for path, oid in index.items():
         if not path or (not args.staged and not (root / path).is_file()):
             continue
-        if (path.casefold().startswith((".private-data/", "docs/", ".runtime-build/", "output crediticl/"))
+        if (path.casefold().endswith((".png", ".jpg", ".jpeg", ".pdf", ".svg", ".webp", ".gif"))
+                or path.casefold().startswith((".private-data/", "docs/", ".runtime-build/", "output crediticl/"))
                 or (path.startswith("output/") and path not in {"output/All_Results.md", "output/CAPTIONS.md"})):
             print("A private file or generated artifact is staged for publication.")
             failures += 1
@@ -88,10 +128,8 @@ def main() -> int:
         checked += 1
         if path.endswith(".ipynb"):
             cells = json.loads(data.decode("utf-8-sig"))["cells"]
-            if any(mime.startswith("image/") or mime == "application/pdf"
-                   for cell in cells for record in [*cell.get("outputs", []), *cell.get("attachments", {}).values()]
-                   for mime in record.get("data", record)):
-                print("Notebook contains embedded figure data. Retain the full render privately.")
+            if not _valid_notebook_media(cells):
+                print("Notebook contains diagnostics, attachments or unsupported media. Review inline PNG outputs.")
                 failures += 1
         try:
             matches = list(findings(path + "\n" + _decode(path, data), rules["columns"], rules["row_counts"]))
