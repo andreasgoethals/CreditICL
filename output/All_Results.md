@@ -69,11 +69,10 @@ LendingClub (LGD) months_since_origination               0.754
              HMEQ                   DELINQ               0.354
     German Credit                feature_1               0.351
              GMSC  NumberOfTimes90DaysLate               0.333
-0.1_data_exploration: 4 figures in figures/0.1_data_exploration/
-  01  pd_base_rates
-  02  lgd_targets
-  03  shapes
-  04  table_inventory
+0.1_data_exploration: 3 figures in figures/0.1_data_exploration/
+  01  lgd_targets
+  02  shapes
+  03  table_inventory
 ```
 
 ---
@@ -107,18 +106,34 @@ original prior: n=120, median ExtraTrees OOB pseudo-R² 0.363.
 credit prior: n=120, median ExtraTrees OOB pseudo-R² -0.033.
 real: n=14, median ExtraTrees OOB pseudo-R² 0.024.
 Difficulty scores above use unfiltered draws; accepted-stream diagnostics are separately labelled. The figures are generator diagnostics, not downstream performance.
+Supporting tables
+A · Minority share per binary table
+                  Generator  Tables  Minority share P10  Minority share median  Minority share P90  Share of tables below 10% minority
+Generic (binary diagnostic)     500               0.028                  0.295               0.478                               0.204
+                     Credit     500               0.007                  0.047               0.264                               0.662
+               PD benchmark      14               0.084                  0.225               0.359                               0.214
+B · Feature exposure in accepted tables
+     Mixture  Tables  Features P10  Features median  Features P90  Low-cardinality share P10  Low-cardinality share median  Low-cardinality share P90
+  0 % credit      48           6.0             23.5          81.0                        0.0                         0.625                      1.000
+ 25 % credit      48           5.7             23.5          81.0                        0.0                         0.592                      1.000
+ 50 % credit      48           5.7             23.5          81.0                        0.0                         0.444                      1.000
+100 % credit      48           5.7             23.0          81.0                        0.0                         0.367                      0.879
+C · Missing-entry share by feature-ordered row group
+group          1       2       3       4       5       6
+coupling                                                
+0.0       0.1754  0.2189  0.2309  0.1634  0.2162  0.2057
+1.0       0.1019  0.1604  0.1784  0.1844  0.2568  0.3078
 References (tfm-library pin cbaff2f5fa0a6e910d7e7d1cd148437a3e0c217a):
   - NanoTabICL.txt rand_converter; TabICL.txt CategoricalConverter; §E.6  [paper-described]
   - NanoTabICL.txt rand_dataset_filtered  [code-supported]
   - TabICL.txt should_filter  [code-supported]
-0.2_prior_visualisation_pd: 7 figures in figures/0.2_prior_visualisation_pd/
-  01  accepted_class_exposure
-  02  candidate_acceptance_difficulty
-  03  accepted_feature_exposure
+0.2_prior_visualisation_pd: 6 figures in figures/0.2_prior_visualisation_pd/
+  01  imbalance_vs_benchmark
+  02  accepted_class_exposure
+  03  candidate_acceptance_difficulty
   04  correlated_defaults
   05  shift_kinds
-  06  covariate_missingness
-  07  unfiltered_difficulty
+  06  unfiltered_difficulty
 ```
 
 ---
@@ -163,11 +178,10 @@ References (tfm-library pin cbaff2f5fa0a6e910d7e7d1cd148437a3e0c217a):
   - papers/2026/02_Qu_TabICLv2 §I; NanoTabICLv2(out_dim=999)  [paper+code]
   - SYNTHESIS.md; TabICLv2 §I.7  [editorial+paper]
   - NanoTabICL.txt rand_dataset_filtered  [code-supported]
-0.3_prior_visualisation_lgd: 4 figures in figures/0.3_prior_visualisation_lgd/
+0.3_prior_visualisation_lgd: 3 figures in figures/0.3_prior_visualisation_lgd/
   01  raw_credit_loss_masses
   02  standardised_endpoint_ties
-  03  zoib_response
-  04  unfiltered_difficulty
+  03  unfiltered_difficulty
 ```
 
 ---
@@ -181,7 +195,7 @@ References (tfm-library pin cbaff2f5fa0a6e910d7e7d1cd148437a3e0c217a):
 ```
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 1, PD; current benchmark protocol 9.
-Local notebook-code fingerprint: 8d58761e1fc049b3d1631287fbf79e05386e39fa6a08884e6730ba6368240049.
+Local notebook-code fingerprint: 87055c59abcead9585086c00fc19e5cebd7992b9b4e8fe07e80c6aa23d4c25a6.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 2170; no model weights downloaded.
@@ -192,7 +206,7 @@ Final credit/OOD benchmarking is a separate completion gate; monitoring is not i
 A · PROVENANCE AND RUN COVERAGE
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 1, PD; current benchmark protocol 9.
-Local notebook-code fingerprint: 8d58761e1fc049b3d1631287fbf79e05386e39fa6a08884e6730ba6368240049.
+Local notebook-code fingerprint: 87055c59abcead9585086c00fc19e5cebd7992b9b4e8fe07e80c6aa23d4c25a6.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 2170; no model weights downloaded.
@@ -234,7 +248,7 @@ Different synthetic-task losses do not rank downstream prediction quality.
 ```
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 1, LGD; current benchmark protocol 9.
-Local notebook-code fingerprint: 8d58761e1fc049b3d1631287fbf79e05386e39fa6a08884e6730ba6368240049.
+Local notebook-code fingerprint: 87055c59abcead9585086c00fc19e5cebd7992b9b4e8fe07e80c6aa23d4c25a6.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 2170; no model weights downloaded.
@@ -245,7 +259,7 @@ Final credit/OOD benchmarking is a separate completion gate; monitoring is not i
 A · PROVENANCE AND RUN COVERAGE
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 1, LGD; current benchmark protocol 9.
-Local notebook-code fingerprint: 8d58761e1fc049b3d1631287fbf79e05386e39fa6a08884e6730ba6368240049.
+Local notebook-code fingerprint: 87055c59abcead9585086c00fc19e5cebd7992b9b4e8fe07e80c6aa23d4c25a6.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 2170; no model weights downloaded.
@@ -287,7 +301,7 @@ Different synthetic-task losses do not rank downstream prediction quality.
 ```
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 1, PD; current benchmark protocol 9.
-Local notebook-code fingerprint: 8d58761e1fc049b3d1631287fbf79e05386e39fa6a08884e6730ba6368240049.
+Local notebook-code fingerprint: 87055c59abcead9585086c00fc19e5cebd7992b9b4e8fe07e80c6aa23d4c25a6.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 2170; no model weights downloaded.
@@ -359,11 +373,21 @@ exp1ablations_pd__arm=no_informative_missingness exp1_pd__prior-credit_fraction=
                   exp1ablations_pd__arm=no_shift exp1_pd__prior-credit_fraction=0p5         0.005763  0.000787 0.014914         8 0.070312 descriptive paired-dataset percentile bootstrap (nominal 95%)          True        0.007812 0.351562
               exp1ablations_pd__arm=no_tail_warp exp1_pd__prior-credit_fraction=0p5         0.001191 -0.000399 0.003310         8 0.726562 descriptive paired-dataset percentile bootstrap (nominal 95%)          True        0.007812 1.000000
 Dataset bootstrap intervals are descriptive; training seeds/folds are not extra datasets.
-1.3_pd_results: 4 figures in figures/1.3_pd_results/
-  01  paired_credit_effect
+Dataset-level change behind section B (treatment minus 0% control)
+                               25 % credit  50 % credit  100 % credit
+Dataset                                                              
+Vehicle Loan                       0.00618      0.00542      -0.01779
+Cobranded                         -0.00071     -0.00214      -0.00066
+Bank Loan Status                   0.00187      0.00223      -0.00523
+Thomas                             0.00279      0.00228      -0.00266
+Imperial College Loan Default      0.00306      0.00351      -0.00034
+Home Credit                        0.00397      0.00129      -0.00614
+HMEQ                              -0.01312     -0.00997      -0.05197
+MicroFinance                       0.00008     -0.00271      -0.03727
+1.3_pd_results: 3 figures in figures/1.3_pd_results/
+  01  credit_and_ood_effects
   02  per_dataset_control_gap
-  03  credit_generality_frontier
-  04  conditional_component_effects
+  03  component_removals
 ```
 
 ---
@@ -373,7 +397,7 @@ Dataset bootstrap intervals are descriptive; training seeds/folds are not extra 
 ```
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 1, LGD; current benchmark protocol 9.
-Local notebook-code fingerprint: 8d58761e1fc049b3d1631287fbf79e05386e39fa6a08884e6730ba6368240049.
+Local notebook-code fingerprint: 87055c59abcead9585086c00fc19e5cebd7992b9b4e8fe07e80c6aa23d4c25a6.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 2170; no model weights downloaded.
@@ -458,12 +482,16 @@ exp1ablations_lgd__arm=no_informative_missingness exp1_lgd__prior-credit_fractio
 E · DISTRIBUTIONAL ENDPOINTS
 Endpoint matching is aggregate, not conditional calibration; tolerance 1e-4; 99 quantile levels.
 Dataset bootstrap intervals are descriptive; training seeds/folds are not extra datasets.
-1.4_lgd_results: 5 figures in figures/1.4_lgd_results/
-  01  paired_credit_effect
-  02  per_dataset_control_gap
-  03  credit_generality_frontier
-  04  conditional_component_effects
-  05  observed_predicted_endpoint_mass
+Dataset-level change behind section B (treatment minus 0% control)
+                   25 % credit  50 % credit  100 % credit
+Dataset                                                  
+Freddie Mac (LGD)     -0.00599     -0.01483      -0.07969
+PropLGD2               0.00411      0.00311      -0.05290
+PropLGD3               0.00388      0.00358      -0.07947
+1.4_lgd_results: 3 figures in figures/1.4_lgd_results/
+  01  credit_and_ood_effects
+  02  component_removals
+  03  observed_predicted_endpoint_mass
 ```
 
 ---
@@ -477,7 +505,7 @@ Dataset bootstrap intervals are descriptive; training seeds/folds are not extra 
 ```
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 2, PD; current benchmark protocol 9.
-Local notebook-code fingerprint: 8d58761e1fc049b3d1631287fbf79e05386e39fa6a08884e6730ba6368240049.
+Local notebook-code fingerprint: 87055c59abcead9585086c00fc19e5cebd7992b9b4e8fe07e80c6aa23d4c25a6.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 4300; no model weights downloaded.
@@ -487,7 +515,7 @@ Final credit/OOD benchmarking is a separate completion gate; monitoring is not i
 A · PROVENANCE AND RUN COVERAGE
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 2, PD; current benchmark protocol 9.
-Local notebook-code fingerprint: 8d58761e1fc049b3d1631287fbf79e05386e39fa6a08884e6730ba6368240049.
+Local notebook-code fingerprint: 87055c59abcead9585086c00fc19e5cebd7992b9b4e8fe07e80c6aa23d4c25a6.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 4300; no model weights downloaded.
@@ -549,9 +577,8 @@ TabICLv2 0.000010 -0.00196  0.00327  0.00305  0.00513
          0.000020  0.00265  0.00258  0.00522  0.00529
 TabPFN-3 0.000001 -0.00012 -0.00028 -0.00050 -0.00214
          0.000010 -0.00043 -0.00065 -0.00132 -0.00347
-2.1_pd_finetuning: 2 figures in figures/2.1_pd_finetuning/
-  01  loss_tabicl
-  02  loss_tabpfn3
+2.1_pd_finetuning: 1 figures in figures/2.1_pd_finetuning/
+  01  synthetic_loss
 ```
 
 ---
@@ -561,7 +588,7 @@ TabPFN-3 0.000001 -0.00012 -0.00028 -0.00050 -0.00214
 ```
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 2, LGD; current benchmark protocol 9.
-Local notebook-code fingerprint: 8d58761e1fc049b3d1631287fbf79e05386e39fa6a08884e6730ba6368240049.
+Local notebook-code fingerprint: 87055c59abcead9585086c00fc19e5cebd7992b9b4e8fe07e80c6aa23d4c25a6.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 4300; no model weights downloaded.
@@ -571,7 +598,7 @@ Final credit/OOD benchmarking is a separate completion gate; monitoring is not i
 A · PROVENANCE AND RUN COVERAGE
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 2, LGD; current benchmark protocol 9.
-Local notebook-code fingerprint: 8d58761e1fc049b3d1631287fbf79e05386e39fa6a08884e6730ba6368240049.
+Local notebook-code fingerprint: 87055c59abcead9585086c00fc19e5cebd7992b9b4e8fe07e80c6aa23d4c25a6.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 4300; no model weights downloaded.
@@ -633,9 +660,8 @@ TabICLv2 0.000010  0.00082 -0.00159 -0.00236 -0.00151
          0.000020  0.00141 -0.00105 -0.00174 -0.00164
 TabPFN-3 0.000001  0.00672  0.00906  0.00335  0.00802
          0.000010  0.00323 -0.01126 -0.01670 -0.03371
-2.2_lgd_finetuning: 2 figures in figures/2.2_lgd_finetuning/
-  01  loss_tabicl
-  02  loss_tabpfn3
+2.2_lgd_finetuning: 1 figures in figures/2.2_lgd_finetuning/
+  01  synthetic_loss
 ```
 
 ---
@@ -645,7 +671,7 @@ TabPFN-3 0.000001  0.00672  0.00906  0.00335  0.00802
 ```
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 2, PD; current benchmark protocol 9.
-Local notebook-code fingerprint: 8d58761e1fc049b3d1631287fbf79e05386e39fa6a08884e6730ba6368240049.
+Local notebook-code fingerprint: 87055c59abcead9585086c00fc19e5cebd7992b9b4e8fe07e80c6aa23d4c25a6.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 4300; no model weights downloaded.
@@ -784,6 +810,20 @@ exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=0__prior-credit_fr
 exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=1__prior-credit_fraction=0p25  tabpfn3         0.000710 -2.999979e-08 0.002051        14 0.423950 descriptive paired-dataset percentile bootstrap (nominal 95%)         False        0.000122 1.000000
  exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=1__prior-credit_fraction=0p5  tabpfn3         0.000242 -1.254960e-04 0.000815        14 0.423950 descriptive paired-dataset percentile bootstrap (nominal 95%)         False        0.000122 1.000000
    exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=1__prior-credit_fraction=1  tabpfn3         0.000039 -5.827948e-04 0.000651        14 0.423950 descriptive paired-dataset percentile bootstrap (nominal 95%)         False        0.000122 1.000000
+Dataset-level change in ROC-AUC from matched 0% continuation:
+Dataset                                GMSC  Taiwan Credit Card  Vehicle Loan  LendingClub (PD)    Myhom  Hackerearth  Cobranded  German Credit  Bank Loan Status   Thomas  Imperial College Loan Default  Home Credit     HMEQ  MicroFinance
+TabICLv2 · 25 % credit · LR 2e-05   0.00008            -0.00028       0.02541          -0.00030  0.00492      0.00017   -0.00032       -0.00100           0.00314  0.00008                       -0.00038     -0.00064 -0.00001       0.00033
+TabICLv2 · 50 % credit · LR 2e-05   0.00004            -0.00044       0.00685          -0.00076  0.00449      0.00009   -0.00040       -0.00254           0.00400 -0.00056                        0.00034     -0.00051  0.00003      -0.00201
+TabICLv2 · 100 % credit · LR 2e-05  0.00002            -0.00099       0.03420          -0.00101  0.00999     -0.00032   -0.00088       -0.00590           0.00481 -0.00205                       -0.00024     -0.00051 -0.00091      -0.00051
+TabICLv2 · 25 % credit · LR 1e-05   0.00005            -0.00039       0.00965          -0.00022  0.01115     -0.00002   -0.00028       -0.00090           0.00313 -0.00050                       -0.00047     -0.00059  0.00003      -0.00016
+TabICLv2 · 50 % credit · LR 1e-05   0.00011            -0.00030       0.01763          -0.00081  0.01071      0.00014   -0.00031       -0.00161           0.00349 -0.00029                        0.00047     -0.00058 -0.00004      -0.00136
+TabICLv2 · 100 % credit · LR 1e-05  0.00010            -0.00113       0.03107          -0.00123  0.02409     -0.00033   -0.00071       -0.00570           0.00517 -0.00214                        0.00028     -0.00080 -0.00101      -0.00035
+TabPFN-3 · 25 % credit · LR 1e-05  -0.00014            -0.00009      -0.00957          -0.00035  0.00010     -0.00038   -0.00041       -0.00098           0.00548  0.00063                        0.00298     -0.00114  0.00004       0.00005
+TabPFN-3 · 50 % credit · LR 1e-05  -0.00022            -0.00025      -0.00054          -0.00117 -0.00012     -0.00055   -0.00084       -0.00200           0.00733  0.00151                        0.00212     -0.00251  0.00002      -0.00182
+TabPFN-3 · 100 % credit · LR 1e-05 -0.00100            -0.00153      -0.00336          -0.00126 -0.00091     -0.00328   -0.00219       -0.00714           0.00813  0.00038                       -0.00414     -0.00585 -0.00040      -0.01051
+TabPFN-3 · 25 % credit · LR 1e-06  -0.00005            -0.00007      -0.00014          -0.00013  0.00007     -0.00005   -0.00031       -0.00037           0.00680 -0.00000                        0.00032     -0.00048  0.00002      -0.00008
+TabPFN-3 · 50 % credit · LR 1e-06  -0.00011            -0.00022      -0.00031          -0.00021  0.00016     -0.00016   -0.00053       -0.00100           0.01543 -0.00017                        0.00069     -0.00072  0.00002       0.00146
+TabPFN-3 · 100 % credit · LR 1e-06 -0.00057            -0.00082      -0.00225          -0.00143  0.00006     -0.00128   -0.00167       -0.00754           0.03012  0.00002                       -0.00034     -0.00212  0.00000       0.00254
 
 C · CHECKPOINT TRAJECTORIES
 Retained updates: 125, 250, 500, 1,000, 1,500; final 1,500 is primary.
@@ -858,17 +898,51 @@ exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=0__prior-credit_fr
 exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=1__prior-credit_fraction=0p25 exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=1__prior-credit_fraction=0         0.000114 -0.000094 0.000361        25 2.295229e-01 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08 1.000000e+00
  exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=1__prior-credit_fraction=0p5 exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=1__prior-credit_fraction=0         0.000259 -0.000116 0.000669        25 6.900380e-01 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08 1.000000e+00
    exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=1__prior-credit_fraction=1 exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=1__prior-credit_fraction=0         0.007798  0.004686 0.011191        25 1.549721e-06 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08 1.704693e-05
+ROC-AUC change from released weights:
+                                                                              configuration  control  mean_difference    ci_low   ci_high  datasets  p_value                                               interval_method  small_sample  minimum_sign_p   p_holm
+    exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=0 tabiclv2        -0.000036 -0.000088  0.000016        25 0.831812 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    4.768372e-07 1.000000
+ exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=0p25 tabiclv2         0.000011 -0.000078  0.000110        25 0.523467 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    4.768372e-07 1.000000
+  exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=0p5 tabiclv2         0.000037 -0.000031  0.000115        25 0.663624 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    9.536743e-07 1.000000
+    exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=1 tabiclv2         0.000028 -0.000327  0.000473        25 0.404873 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    2.384186e-07 1.000000
+    exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=0 tabiclv2        -0.000041 -0.000079 -0.000004        25 0.286279 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    4.768372e-07 1.000000
+ exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=0p25 tabiclv2         0.000006 -0.000043  0.000066        25 0.831812 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    4.768372e-07 1.000000
+  exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=0p5 tabiclv2         0.000039 -0.000034  0.000121        25 0.831812 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    4.768372e-07 1.000000
+    exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=1 tabiclv2         0.000043 -0.000268  0.000430        25 0.210040 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    2.384186e-07 1.000000
+   exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=0__prior-credit_fraction=0  tabpfn3         0.000701  0.000022  0.001780        25 0.034690 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    2.384186e-07 0.450966
+exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=0__prior-credit_fraction=0p25  tabpfn3         0.000830  0.000063  0.002071        25 0.093140 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    2.384186e-07 1.000000
+ exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=0__prior-credit_fraction=0p5  tabpfn3         0.000617 -0.000161  0.001791        25 0.093140 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    2.384186e-07 1.000000
+   exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=0__prior-credit_fraction=1  tabpfn3        -0.000578 -0.001750  0.000848        25 0.002599 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    2.384186e-07 0.038992
+   exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=1__prior-credit_fraction=0  tabpfn3         0.000599  0.000066  0.001405        25 0.093140 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    2.384186e-07 1.000000
+exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=1__prior-credit_fraction=0p25  tabpfn3         0.000614  0.000066  0.001482        25 0.034690 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    2.384186e-07 0.450966
+ exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=1__prior-credit_fraction=0p5  tabpfn3         0.000608  0.000077  0.001482        25 0.010622 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    2.384186e-07 0.148708
+   exp2_pd__fixed-rates-1500-two-seeds-v2__arm=tabpfn3__lr_index=1__prior-credit_fraction=1  tabpfn3        -0.000154 -0.000782  0.000772        25 0.000488 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    2.384186e-07 0.007812
+Spread of the ROC-AUC change from released weights over OOD datasets:
+                     Configuration  Datasets  Lower than released        Mean      Median      Lowest      Lowest dataset    Highest
+  TabICLv2 · 0 % credit · LR 2e-05        25                   12 -3.5754e-05           0 -0.00031327    analcatdata_dmft  0.0003529
+ TabICLv2 · 25 % credit · LR 2e-05        25                    9  1.0525e-05  8.8177e-08 -0.00050457    analcatdata_dmft  0.0008232
+ TabICLv2 · 50 % credit · LR 2e-05        25                    9  3.7057e-05           0 -0.00025043            breast-w 0.00058036
+TabICLv2 · 100 % credit · LR 2e-05        25                   14  2.7657e-05 -4.6263e-06  -0.0016805             vehicle  0.0042505
+  TabICLv2 · 0 % credit · LR 1e-05        25                   14 -4.0819e-05 -2.6885e-06 -0.00029478    analcatdata_dmft 0.00019392
+ TabICLv2 · 25 % credit · LR 1e-05        25                   10  6.1573e-06           0 -0.00024694             vehicle 0.00056324
+ TabICLv2 · 50 % credit · LR 1e-05        25                   10  3.9371e-05           0 -0.00031815            breast-w 0.00073061
+TabICLv2 · 100 % credit · LR 1e-05        25                   15   4.288e-05 -1.6667e-05  -0.0013526             vehicle  0.0033495
+  TabPFN-3 · 0 % credit · LR 1e-05        25                    6  0.00070066  1.6667e-05 -0.00086181 mfeat-morphological    0.01148
+ TabPFN-3 · 25 % credit · LR 1e-05        25                    7  0.00083013  2.0687e-05 -0.00080278 mfeat-morphological   0.013987
+ TabPFN-3 · 50 % credit · LR 1e-05        25                    7  0.00061735  1.6667e-05  -0.0028525         electricity   0.012653
+TabPFN-3 · 100 % credit · LR 1e-05        25                   19 -0.00057751  -0.0002291  -0.0086432         electricity   0.012406
+  TabPFN-3 · 0 % credit · LR 1e-06        25                    7  0.00059941  6.6904e-05 -0.00075007                 cmc  0.0085693
+ TabPFN-3 · 25 % credit · LR 1e-06        25                    6  0.00061444  3.7245e-05  -0.0006785                 cmc  0.0093892
+ TabPFN-3 · 50 % credit · LR 1e-06        25                    5  0.00060808  3.7245e-05 -0.00058443                 cmc  0.0096018
+TabPFN-3 · 100 % credit · LR 1e-06        25                   20 -0.00015431 -0.00024369  -0.0028541             vehicle  0.0091164
 Dataset-bootstrap intervals are descriptive; seeds and folds are not extra datasets.
 Historical benchmark exposure remains disclosed; no rate, mixture or checkpoint is selected here.
-2.3_pd_results: 8 figures in figures/2.3_pd_results/
-  01  credit_control_tabicl
-  02  dataset_effects_tabicl
-  03  credit_control_tabpfn3
-  04  dataset_effects_tabpfn3
-  05  checkpoints_tabicl
-  06  checkpoints_tabpfn3
-  07  credit_ood_control
-  08  credit_ood_released
+2.3_pd_results: 6 figures in figures/2.3_pd_results/
+  01  credit_vs_generic
+  02  dataset_effects
+  03  change_over_updates_tabicl
+  04  change_over_updates_tabpfn3
+  05  change_from_released
+  06  ood_dataset_spread
 ```
 
 ---
@@ -878,7 +952,7 @@ Historical benchmark exposure remains disclosed; no rate, mixture or checkpoint 
 ```
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 2, LGD; current benchmark protocol 9.
-Local notebook-code fingerprint: 8d58761e1fc049b3d1631287fbf79e05386e39fa6a08884e6730ba6368240049.
+Local notebook-code fingerprint: 87055c59abcead9585086c00fc19e5cebd7992b9b4e8fe07e80c6aa23d4c25a6.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 4300; no model weights downloaded.
@@ -951,6 +1025,20 @@ exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_
 exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=1__prior-credit_fraction=0p25  tabpfn3        -0.004335 -0.007269 -0.001530         7 0.453125 descriptive paired-dataset percentile bootstrap (nominal 95%)          True        0.015625    1.00
  exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=1__prior-credit_fraction=0p5  tabpfn3        -0.004711 -0.017895  0.013373         7 0.125000 descriptive paired-dataset percentile bootstrap (nominal 95%)          True        0.015625    1.00
    exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=1__prior-credit_fraction=1  tabpfn3        -0.006402 -0.010536 -0.002472         7 0.015625 descriptive paired-dataset percentile bootstrap (nominal 95%)          True        0.015625    0.25
+Dataset-level change in R² from matched 0% continuation:
+Dataset                             Freddie Mac (LGD)  LendingClub (LGD)  PropLGD1  PropLGD2  PropLGD3  PropLGD4  PropLGD5
+TabICLv2 · 25 % credit · LR 2e-05            -0.00068            0.00005  -0.00449   0.00059  -0.00176  -0.00294  -0.00455
+TabICLv2 · 50 % credit · LR 2e-05             0.00031            0.00011  -0.00842   0.00052  -0.00277   0.00041  -0.00752
+TabICLv2 · 100 % credit · LR 2e-05           -0.00285            0.00017  -0.00556   0.00031  -0.00380   0.01423  -0.01158
+TabICLv2 · 25 % credit · LR 1e-05            -0.00006            0.00006  -0.00427   0.00059  -0.00153  -0.00300  -0.00348
+TabICLv2 · 50 % credit · LR 1e-05             0.00074            0.00011  -0.00714   0.00061  -0.00252  -0.00079  -0.00596
+TabICLv2 · 100 % credit · LR 1e-05           -0.00092            0.00012  -0.00336   0.00044  -0.00363   0.01223  -0.00949
+TabPFN-3 · 25 % credit · LR 1e-05            -0.02178           -0.00546  -0.00402  -0.01442  -0.05030  -0.03656  -0.02617
+TabPFN-3 · 50 % credit · LR 1e-05            -0.08198           -0.01138   0.04565  -0.06951  -0.00176  -0.07763  -0.03582
+TabPFN-3 · 100 % credit · LR 1e-05           -0.13404           -0.06193   0.02923  -0.06193  -0.01910  -0.07616  -0.03819
+TabPFN-3 · 25 % credit · LR 1e-06            -0.01021           -0.00072  -0.03015  -0.00626  -0.00414  -0.00441  -0.01690
+TabPFN-3 · 50 % credit · LR 1e-06            -0.02707           -0.00240   0.02163  -0.01433  -0.00646  -0.02563  -0.02119
+TabPFN-3 · 100 % credit · LR 1e-06           -0.01243           -0.00095  -0.03774  -0.00859  -0.00208  -0.00649  -0.01898
 
 C · CHECKPOINT TRAJECTORIES
 Retained updates: 125, 250, 500, 1,000, 1,500; final 1,500 is primary.
@@ -1012,6 +1100,42 @@ exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_
 exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=1__prior-credit_fraction=0p25 exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=1__prior-credit_fraction=0        -0.007660 -0.012732 -0.003580        25 1.943111e-05 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08 1.554489e-04
  exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=1__prior-credit_fraction=0p5 exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=1__prior-credit_fraction=0        -0.052823 -0.122610 -0.012498        25 5.960464e-08 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08 7.152557e-07
    exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=1__prior-credit_fraction=1 exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=1__prior-credit_fraction=0        -0.002772 -0.005170 -0.000233        25 1.549721e-06 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08 1.394749e-05
+R² change from released weights:
+                                                                                                      configuration  control  mean_difference    ci_low   ci_high  datasets      p_value                                               interval_method  small_sample  minimum_sign_p       p_holm
+                           exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=0 tabiclv2         0.000128 -0.000002  0.000279        25 1.000000e+00 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08 1.000000e+00
+                        exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=0p25 tabiclv2        -0.000100 -0.000662  0.000360        25 1.000000e+00 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08 1.000000e+00
+                         exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=0p5 tabiclv2        -0.000480 -0.001637  0.000305        25 4.243562e-01 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08 1.000000e+00
+                           exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=0__prior-credit_fraction=1 tabiclv2        -0.007123 -0.012555 -0.002653        25 4.077315e-03 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08 3.669584e-02
+                           exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=0 tabiclv2         0.000150 -0.000018  0.000385        25 1.000000e+00 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08 1.000000e+00
+                        exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=0p25 tabiclv2        -0.000017 -0.000512  0.000399        25 4.243562e-01 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08 1.000000e+00
+                         exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=0p5 tabiclv2        -0.000328 -0.001364  0.000378        25 6.900380e-01 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08 1.000000e+00
+                           exp2_lgd__fixed-rates-1500-two-seeds-v2__arm=tabicl__lr_index=1__prior-credit_fraction=1 tabiclv2        -0.004464 -0.008204 -0.001492        25 1.463330e-02 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08 1.170664e-01
+   exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=0__prior-credit_fraction=0  tabpfn3        -0.009217 -0.014492 -0.004000        25 1.943111e-05 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08 2.137423e-04
+exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=0__prior-credit_fraction=0p25  tabpfn3        -0.029518 -0.041305 -0.018719        25 5.960464e-08 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08 9.536743e-07
+ exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=0__prior-credit_fraction=0p5  tabpfn3        -0.017198 -0.024711 -0.010792        25 1.549721e-06 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08 2.014637e-05
+   exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=0__prior-credit_fraction=1  tabpfn3        -1.306194 -3.192328 -0.290297        25 5.960464e-08 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08 9.536743e-07
+   exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=1__prior-credit_fraction=0  tabpfn3        -0.000591 -0.001978  0.000864        25 1.000000e+00 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08 1.000000e+00
+exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=1__prior-credit_fraction=0p25  tabpfn3        -0.008252 -0.013484 -0.004010        25 1.943111e-05 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08 2.137423e-04
+ exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=1__prior-credit_fraction=0p5  tabpfn3        -0.053415 -0.121968 -0.013532        25 5.960464e-08 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08 9.536743e-07
+   exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_index=1__prior-credit_fraction=1  tabpfn3        -0.003363 -0.006974  0.000546        25 1.549721e-06 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08 2.014637e-05
+Spread of the R² change from released weights over OOD datasets:
+                     Configuration  Datasets  Lower than released        Mean      Median      Lowest               Lowest dataset    Highest
+  TabICLv2 · 0 % credit · LR 2e-05        25                   12  0.00012818  1.8123e-05 -0.00042095 geographical_origin_of_music  0.0011007
+ TabICLv2 · 25 % credit · LR 2e-05        25                   13 -9.9639e-05 -2.3784e-05  -0.0054691           Food_Delivery_Time  0.0023773
+ TabICLv2 · 50 % credit · LR 2e-05        25                   15 -0.00047994 -5.6458e-05   -0.011884           Food_Delivery_Time  0.0031798
+TabICLv2 · 100 % credit · LR 2e-05        25                   20   -0.007123  -0.0013608   -0.045158                     red_wine  0.0014952
+  TabICLv2 · 0 % credit · LR 1e-05        25                   12  0.00014986  1.0601e-05 -0.00047268 geographical_origin_of_music  0.0023356
+ TabICLv2 · 25 % credit · LR 1e-05        25                   15 -1.7064e-05 -1.8323e-05  -0.0047304           Food_Delivery_Time  0.0024019
+ TabICLv2 · 50 % credit · LR 1e-05        25                   14 -0.00032824 -4.6838e-05   -0.010616           Food_Delivery_Time  0.0037461
+TabICLv2 · 100 % credit · LR 1e-05        25                   19  -0.0044642 -0.00068623   -0.030438           Food_Delivery_Time  0.0015731
+  TabPFN-3 · 0 % credit · LR 1e-05        25                   23  -0.0092167  -0.0052548   -0.037201                     red_wine   0.026594
+ TabPFN-3 · 25 % credit · LR 1e-05        25                   25   -0.029518   -0.017082   -0.091199            video_transcoding -0.0014451
+ TabPFN-3 · 50 % credit · LR 1e-05        25                   24   -0.017198   -0.010435   -0.069516           Food_Delivery_Time  0.0007961
+TabPFN-3 · 100 % credit · LR 1e-05        25                   25     -1.3062    -0.30201     -23.131            video_transcoding  -0.046293
+  TabPFN-3 · 0 % credit · LR 1e-06        25                   13 -0.00059119 -7.8546e-06   -0.011361 geographical_origin_of_music    0.01177
+ TabPFN-3 · 25 % credit · LR 1e-06        25                   23  -0.0082517  -0.0026215    -0.05286                     red_wine 0.00044488
+ TabPFN-3 · 50 % credit · LR 1e-06        25                   25   -0.053415  -0.0063757    -0.81008                  solar_flare -0.0005758
+TabPFN-3 · 100 % credit · LR 1e-06        25                   24  -0.0033628  -0.0031362   -0.032291 geographical_origin_of_music   0.031036
 Post-hoc video_transcoding diagnostic, 100% credit TabPFN-3. Each row gives one seed and rate. Other-dataset differences compare with released weights.
  learning_rate  training_seed  checkpoint_step  video_r2  lowest_fold_r2  released_video_r2  other_datasets  other_mean_delta_r2
          1e-06              0              125   0.99742         0.99641            0.99763              24          -6.9143e-05
@@ -1067,16 +1191,13 @@ exp2_lgd__fixed-rates-1500-two-seeds-v2__target-standardize-v1__arm=tabpfn3__lr_
 Credit LGD shares the [0,1] scale. Endpoint-mass agreement is aggregate, not conditional calibration.
 Dataset-bootstrap intervals are descriptive; seeds and folds are not extra datasets.
 Historical benchmark exposure remains disclosed; no rate, mixture or checkpoint is selected here.
-2.4_lgd_results: 9 figures in figures/2.4_lgd_results/
-  01  credit_control_tabicl
-  02  dataset_effects_tabicl
-  03  credit_control_tabpfn3
-  04  dataset_effects_tabpfn3
-  05  checkpoints_tabicl
-  06  checkpoints_tabpfn3
-  07  credit_ood_control
-  08  credit_ood_released
-  09  video_transcoding_fold_errors
+2.4_lgd_results: 6 figures in figures/2.4_lgd_results/
+  01  credit_vs_generic
+  02  dataset_effects
+  03  change_over_updates_tabicl
+  04  change_over_updates_tabpfn3
+  05  change_from_released
+  06  ood_dataset_spread
 ```
 
 ---
@@ -1091,7 +1212,7 @@ Historical benchmark exposure remains disclosed; no rate, mixture or checkpoint 
 The design has 48 new runs plus 16 full-CPT controls reused from Experiment 2.
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 3, PD; current benchmark protocol 9.
-Local notebook-code fingerprint: 8d58761e1fc049b3d1631287fbf79e05386e39fa6a08884e6730ba6368240049.
+Local notebook-code fingerprint: 87055c59abcead9585086c00fc19e5cebd7992b9b4e8fe07e80c6aa23d4c25a6.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 1510; no model weights downloaded.
@@ -1100,7 +1221,7 @@ Partial traces do not establish that a job is still running; absent output does 
 Final credit/OOD benchmarking is a separate completion gate; monitoring is not its substitute.
 LOCAL EVIDENCE — not a live scheduler query
 Experiment 3, LGD; current benchmark protocol 9.
-Local notebook-code fingerprint: 8d58761e1fc049b3d1631287fbf79e05386e39fa6a08884e6730ba6368240049.
+Local notebook-code fingerprint: 87055c59abcead9585086c00fc19e5cebd7992b9b4e8fe07e80c6aa23d4c25a6.
 Analysis-only remote snapshot: 2026-11-30T09:30:35.026130+00:00.
 Production checkout: 37a0fba2cdc39e0d22e5f43dca3c95ceb26f7c22.
 Verified compact files: 1510; no model weights downloaded.
@@ -1125,7 +1246,80 @@ TabPFN-3   DiagScale · LR 1e-3   0.001          0.01        0.000     1500
 TabPFN-3    Q/V LoRA · LR 3e-6   3e-06          0.00        0.000     1500
 TabPFN-3    Q/V LoRA · LR 1e-5   1e-05          0.00        0.000     1500
 Settings are fixed for both tasks; no benchmark scores or selection receipts choose them.
-pd tabpfn3 : retention-method trajectories are not yet measured.
+PD TabPFN-3 : final paired results are incomplete; effects withheld.
+PD
+Retained updates: 125, 250, 500, 1,000, 1,500; final 1,500 is primary.
+Each point requires all 2 training seeds and complete five-fold dataset cells.
+Each column is an optimizer update. A dash marks a missing paired evaluation.
+credit / ROC-AUC: 
+checkpoint_step                 125      250      500      1000     1500
+architecture treatment                                                  
+tabicl       diagscale_high  0.74411        —        —        —  0.74328
+             diagscale_low   0.74377        —        —        —  0.74339
+             full_wd         0.74594  0.74634  0.74612  0.74580  0.74561
+             full_wd_lower   0.74537  0.74654  0.74674  0.74608  0.74659
+             l2sp            0.74327        —        —        —  0.74552
+             lora_high       0.74263        —        —        —  0.74446
+             lora_low        0.74279        —        —        —  0.74399
+             no_decay        0.74506        —        —        —  0.74667
+tabpfn3      full_wd         0.75035  0.74627  0.74905  0.75109  0.75247
+             full_wd_lower   0.75323  0.75260  0.75241  0.75236  0.75228
+ood / ROC-AUC: 
+checkpoint_step                 125      250      500      1000     1500
+architecture treatment                                                  
+tabicl       diagscale_high  0.95907        —        —        —  0.95908
+             diagscale_low   0.95906        —        —        —  0.95909
+             full_wd         0.95903  0.95908  0.95909  0.95911  0.95910
+             full_wd_lower   0.95905  0.95907  0.95906  0.95911  0.95910
+             l2sp            0.95903        —        —        —  0.95912
+             lora_high       0.95905        —        —        —  0.95910
+             lora_low        0.95905        —        —        —  0.95906
+             no_decay        0.95905        —        —        —  0.95911
+tabpfn3      full_wd         0.95849  0.95860  0.95843  0.95853  0.95864
+             full_wd_lower   0.95842  0.95852  0.95851  0.95860  0.95863
+LGD
+Retained updates: 125, 250, 500, 1,000, 1,500; final 1,500 is primary.
+Each point requires all 2 training seeds and complete five-fold dataset cells.
+Each column is an optimizer update. A dash marks a missing paired evaluation.
+credit / R²: 
+checkpoint_step                 125      250      500      1000     1500
+architecture treatment                                                  
+tabicl       diagscale_high  0.34079        —        —        —  0.33978
+             diagscale_low   0.34052        —        —        —  0.34068
+             full_wd         0.33866  0.33814  0.33847  0.33889  0.33915
+             full_wd_lower   0.33942  0.33860  0.33838  0.33870  0.33889
+             l2sp            0.33897        —        —        —  0.33962
+             lora_high       0.34050        —        —        —  0.34002
+             lora_low        0.34043        —        —        —  0.34053
+             no_decay        0.33872        —        —        —  0.33895
+tabpfn3      diagscale_high  0.34330        —        —        —  0.34409
+             diagscale_low   0.34292        —        —        —  0.34355
+             full_wd         0.33480  0.33171  0.31464  0.31322  0.30803
+             full_wd_lower   0.34527  0.34660  0.33415  0.33354  0.33817
+             l2sp            0.20576        —        —        —  0.26189
+             lora_high       0.34324        —        —        —  0.34264
+             lora_low        0.34298        —        —        —  0.34619
+             no_decay        0.33117        —        —        —  0.32584
+ood / R²: 
+checkpoint_step                 125      250      500      1000     1500
+architecture treatment                                                  
+tabicl       diagscale_high  0.79390        —        —        —  0.79382
+             diagscale_low   0.79381        —        —        —  0.79396
+             full_wd         0.79374  0.79332  0.79318  0.79330  0.79328
+             full_wd_lower   0.79383  0.79360  0.79343  0.79346  0.79343
+             l2sp            0.79378        —        —        —  0.79350
+             lora_high       0.79374        —        —        —  0.79403
+             lora_low        0.79375        —        —        —  0.79388
+             no_decay        0.79373        —        —        —  0.79325
+tabpfn3      diagscale_high  0.79663        —        —        —  0.79645
+             diagscale_low   0.79664        —        —        —  0.79664
+             full_wd         0.79057  0.78583  0.75620  0.78212  0.77944
+             full_wd_lower   0.79680  0.79685  0.79096  0.74596  0.74322
+             l2sp            0.78227        —        —        —  0.76609
+             lora_high       0.79668        —        —        —  0.79275
+             lora_low        0.79665        —        —        —  0.79650
+             no_decay        0.79368        —        —        —  0.78151
+OOD CRPS uses training-fold ranges. CRPS trajectories cover credit loss fractions only.
 A · REGISTERED DESIGN
 Fixed 50% mixture; 48 new 1,500-update runs plus 16 reused Exp2 controls.
 B · FIXED ADAPTATION RECIPES
@@ -1169,6 +1363,16 @@ exp3_diagscale_high exp3_full_wd_lower        -0.003316 -0.008673  0.000168     
      exp3_lora_high exp3_full_wd_lower        -0.002136 -0.005127  0.000197        14 0.790527 descriptive paired-dataset percentile bootstrap (nominal 95%)         False        0.000122     1.0
       exp3_lora_low exp3_full_wd_lower        -0.002600 -0.006479  0.000360        14 1.000000 descriptive paired-dataset percentile bootstrap (nominal 95%)         False        0.000122     1.0
       exp3_no_decay exp3_full_wd_lower         0.000072 -0.000266  0.000459        14 0.790527 descriptive paired-dataset percentile bootstrap (nominal 95%)         False        0.000122     1.0
+PD / TabICLv2 / credit versus released weights:
+      configuration  control  mean_difference    ci_low  ci_high  datasets  p_value                                               interval_method  small_sample  minimum_sign_p   p_holm
+       exp3_full_wd tabiclv2         0.002864 -0.000640 0.007173        14 0.423950 descriptive paired-dataset percentile bootstrap (nominal 95%)         False        0.000122 1.000000
+ exp3_full_wd_lower tabiclv2         0.003851 -0.000386 0.009513        14 0.790527 descriptive paired-dataset percentile bootstrap (nominal 95%)         False        0.000122 1.000000
+      exp3_no_decay tabiclv2         0.003923 -0.000361 0.009834        14 0.790527 descriptive paired-dataset percentile bootstrap (nominal 95%)         False        0.000122 1.000000
+          exp3_l2sp tabiclv2         0.002775 -0.000468 0.007030        14 0.423950 descriptive paired-dataset percentile bootstrap (nominal 95%)         False        0.000122 1.000000
+ exp3_diagscale_low tabiclv2         0.000647 -0.001220 0.003162        14 1.000000 descriptive paired-dataset percentile bootstrap (nominal 95%)         False        0.000122 1.000000
+exp3_diagscale_high tabiclv2         0.000535 -0.002154 0.003745        14 0.057373 descriptive paired-dataset percentile bootstrap (nominal 95%)         False        0.000122 0.458984
+      exp3_lora_low tabiclv2         0.001250 -0.000056 0.002985        14 1.000000 descriptive paired-dataset percentile bootstrap (nominal 95%)         False        0.000122 1.000000
+     exp3_lora_high tabiclv2         0.001714 -0.000190 0.004523        14 0.790527 descriptive paired-dataset percentile bootstrap (nominal 95%)         False        0.000122 1.000000
 PD / TabPFN-3 / credit: final paired results not complete
 PD / TabICLv2 / ood: 
       configuration            control  mean_difference    ci_low  ci_high  datasets  p_value                                               interval_method  small_sample  minimum_sign_p   p_holm
@@ -1184,6 +1388,16 @@ exp3_diagscale_high exp3_full_wd_lower        -0.000015 -0.000070 0.000040      
      exp3_lora_high exp3_full_wd_lower         0.000005 -0.000077 0.000101        25 1.000000 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    4.768372e-07 1.000000
       exp3_lora_low exp3_full_wd_lower        -0.000040 -0.000124 0.000027        25 0.663624 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    9.536743e-07 1.000000
       exp3_no_decay exp3_full_wd_lower         0.000012 -0.000015 0.000041        25 0.523467 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    4.768372e-07 1.000000
+PD / TabICLv2 / ood versus released weights:
+      configuration  control  mean_difference    ci_low  ci_high  datasets  p_value                                               interval_method  small_sample  minimum_sign_p   p_holm
+       exp3_full_wd tabiclv2     3.705672e-05 -0.000031 0.000115        25 0.663624 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    9.536743e-07 1.000000
+ exp3_full_wd_lower tabiclv2     3.937059e-05 -0.000034 0.000125        25 0.831812 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    4.768372e-07 1.000000
+      exp3_no_decay tabiclv2     5.088229e-05 -0.000031 0.000141        25 0.831812 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    4.768372e-07 1.000000
+          exp3_l2sp tabiclv2     6.190816e-05 -0.000029 0.000173        25 0.831812 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    4.768372e-07 1.000000
+ exp3_diagscale_low tabiclv2     2.525525e-05 -0.000025 0.000093        25 0.078354 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    9.536743e-07 0.626831
+exp3_diagscale_high tabiclv2     2.467649e-05 -0.000037 0.000102        25 0.831812 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    4.768372e-07 1.000000
+      exp3_lora_low tabiclv2    -7.662536e-07 -0.000022 0.000024        25 0.078354 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    9.536743e-07 0.626831
+     exp3_lora_high tabiclv2     4.426775e-05 -0.000035 0.000160        25 0.383310 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    9.536743e-07 1.000000
 PD / TabPFN-3 / ood: final paired results not complete
 LGD / TabICLv2 / credit: 
       configuration            control  mean_difference    ci_low  ci_high  datasets  p_value                                               interval_method  small_sample  minimum_sign_p  p_holm
@@ -1199,6 +1413,16 @@ exp3_diagscale_high exp3_full_wd_lower         0.000883 -0.001907 0.003297      
      exp3_lora_high exp3_full_wd_lower         0.001121 -0.001113 0.003522         7 1.000000 descriptive paired-dataset percentile bootstrap (nominal 95%)          True        0.015625     1.0
       exp3_lora_low exp3_full_wd_lower         0.001638 -0.000431 0.004060         7 1.000000 descriptive paired-dataset percentile bootstrap (nominal 95%)          True        0.015625     1.0
       exp3_no_decay exp3_full_wd_lower         0.000051 -0.000679 0.000773         7 0.453125 descriptive paired-dataset percentile bootstrap (nominal 95%)          True        0.015625     1.0
+LGD / TabICLv2 / credit versus released weights:
+      configuration  control  mean_difference    ci_low  ci_high  datasets  p_value                                               interval_method  small_sample  minimum_sign_p  p_holm
+       exp3_full_wd tabiclv2        -0.001232 -0.003766 0.000733         7      1.0 descriptive paired-dataset percentile bootstrap (nominal 95%)          True        0.015625     1.0
+ exp3_full_wd_lower tabiclv2        -0.001484 -0.003386 0.000066         7      1.0 descriptive paired-dataset percentile bootstrap (nominal 95%)          True        0.015625     1.0
+      exp3_no_decay tabiclv2        -0.001433 -0.003896 0.000666         7      1.0 descriptive paired-dataset percentile bootstrap (nominal 95%)          True        0.015625     1.0
+          exp3_l2sp tabiclv2        -0.000759 -0.002431 0.000575         7      1.0 descriptive paired-dataset percentile bootstrap (nominal 95%)          True        0.015625     1.0
+ exp3_diagscale_low tabiclv2         0.000302 -0.001182 0.002214         7      1.0 descriptive paired-dataset percentile bootstrap (nominal 95%)          True        0.015625     1.0
+exp3_diagscale_high tabiclv2        -0.000600 -0.002998 0.001626         7      1.0 descriptive paired-dataset percentile bootstrap (nominal 95%)          True        0.015625     1.0
+      exp3_lora_low tabiclv2         0.000154 -0.000618 0.001175         7      1.0 descriptive paired-dataset percentile bootstrap (nominal 95%)          True        0.015625     1.0
+     exp3_lora_high tabiclv2        -0.000363 -0.001654 0.000959         7      1.0 descriptive paired-dataset percentile bootstrap (nominal 95%)          True        0.015625     1.0
 LGD / TabPFN-3 / credit: 
       configuration            control  mean_difference    ci_low   ci_high  datasets  p_value                                               interval_method  small_sample  minimum_sign_p  p_holm
 exp3_diagscale_high       exp3_full_wd         0.036059 -0.010696  0.076170         7 0.125000 descriptive paired-dataset percentile bootstrap (nominal 95%)          True        0.015625 0.62500
@@ -1213,6 +1437,16 @@ exp3_diagscale_high exp3_full_wd_lower         0.005924 -0.013342  0.020545     
      exp3_lora_high exp3_full_wd_lower         0.004472 -0.015790  0.019802         7 0.125000 descriptive paired-dataset percentile bootstrap (nominal 95%)          True        0.015625 0.62500
       exp3_lora_low exp3_full_wd_lower         0.008020 -0.007895  0.020608         7 0.125000 descriptive paired-dataset percentile bootstrap (nominal 95%)          True        0.015625 0.62500
       exp3_no_decay exp3_full_wd_lower        -0.012332 -0.024610  0.001863         7 0.125000 descriptive paired-dataset percentile bootstrap (nominal 95%)          True        0.015625 0.62500
+LGD / TabPFN-3 / credit versus released weights:
+      configuration control  mean_difference    ci_low   ci_high  datasets  p_value                                               interval_method  small_sample  minimum_sign_p  p_holm
+       exp3_full_wd tabpfn3        -0.034846 -0.073164  0.010296         7 0.125000 descriptive paired-dataset percentile bootstrap (nominal 95%)          True        0.015625   0.875
+ exp3_full_wd_lower tabpfn3        -0.004711 -0.017872  0.013580         7 0.125000 descriptive paired-dataset percentile bootstrap (nominal 95%)          True        0.015625   0.875
+      exp3_no_decay tabpfn3        -0.017043 -0.041969  0.016068         7 0.125000 descriptive paired-dataset percentile bootstrap (nominal 95%)          True        0.015625   0.875
+          exp3_l2sp tabpfn3        -0.080992 -0.117991 -0.043333         7 0.015625 descriptive paired-dataset percentile bootstrap (nominal 95%)          True        0.015625   0.125
+ exp3_diagscale_low tabpfn3         0.000668  0.000103  0.001333         7 0.453125 descriptive paired-dataset percentile bootstrap (nominal 95%)          True        0.015625   1.000
+exp3_diagscale_high tabpfn3         0.001213 -0.001364  0.004544         7 1.000000 descriptive paired-dataset percentile bootstrap (nominal 95%)          True        0.015625   1.000
+      exp3_lora_low tabpfn3         0.003309 -0.000089  0.007267         7 0.453125 descriptive paired-dataset percentile bootstrap (nominal 95%)          True        0.015625   1.000
+     exp3_lora_high tabpfn3        -0.000239 -0.003793  0.004740         7 0.125000 descriptive paired-dataset percentile bootstrap (nominal 95%)          True        0.015625   0.875
 LGD / TabICLv2 / ood: 
       configuration            control  mean_difference    ci_low   ci_high  datasets  p_value                                               interval_method  small_sample  minimum_sign_p  p_holm
 exp3_diagscale_high       exp3_full_wd         0.000542  0.000006  0.001363        25 1.000000 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08     1.0
@@ -1227,6 +1461,16 @@ exp3_diagscale_high exp3_full_wd_lower         0.000390 -0.000128  0.001107     
      exp3_lora_high exp3_full_wd_lower         0.000600  0.000100  0.001349        25 1.000000 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08     1.0
       exp3_lora_low exp3_full_wd_lower         0.000452 -0.000099  0.001330        25 0.424356 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08     1.0
       exp3_no_decay exp3_full_wd_lower        -0.000178 -0.000376 -0.000024        25 0.690038 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08     1.0
+LGD / TabICLv2 / ood versus released weights:
+      configuration  control  mean_difference    ci_low  ci_high  datasets  p_value                                               interval_method  small_sample  minimum_sign_p  p_holm
+       exp3_full_wd tabiclv2        -0.000480 -0.001637 0.000305        25 0.424356 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08     1.0
+ exp3_full_wd_lower tabiclv2        -0.000328 -0.001336 0.000397        25 0.690038 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08     1.0
+      exp3_no_decay tabiclv2        -0.000506 -0.001691 0.000278        25 0.690038 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08     1.0
+          exp3_l2sp tabiclv2        -0.000252 -0.001168 0.000434        25 1.000000 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08     1.0
+ exp3_diagscale_low tabiclv2         0.000206 -0.000120 0.000643        25 1.000000 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08     1.0
+exp3_diagscale_high tabiclv2         0.000062 -0.000568 0.000683        25 1.000000 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08     1.0
+      exp3_lora_low tabiclv2         0.000123 -0.000059 0.000353        25 1.000000 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08     1.0
+     exp3_lora_high tabiclv2         0.000271 -0.000188 0.000826        25 1.000000 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08     1.0
 LGD / TabPFN-3 / ood: 
       configuration            control  mean_difference    ci_low   ci_high  datasets      p_value                                               interval_method  small_sample  minimum_sign_p       p_holm
 exp3_diagscale_high       exp3_full_wd         0.017005  0.010828  0.024351        25 5.960464e-08 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08 3.576279e-07
@@ -1241,6 +1485,16 @@ exp3_diagscale_high exp3_full_wd_lower         0.053221  0.013202  0.121971     
      exp3_lora_high exp3_full_wd_lower         0.049525  0.009801  0.120952        25 1.549721e-06 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08 6.198883e-06
       exp3_lora_low exp3_full_wd_lower         0.053275  0.013356  0.123269        25 5.960464e-08 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08 3.576279e-07
       exp3_no_decay exp3_full_wd_lower         0.038291 -0.000428  0.107313        25 1.000000e+00 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08 1.000000e+00
+LGD / TabPFN-3 / ood versus released weights:
+      configuration control  mean_difference    ci_low   ci_high  datasets      p_value                                               interval_method  small_sample  minimum_sign_p       p_holm
+       exp3_full_wd tabpfn3        -0.017198 -0.024948 -0.010740        25 1.549721e-06 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08 9.298325e-06
+ exp3_full_wd_lower tabpfn3        -0.053415 -0.123971 -0.013227        25 5.960464e-08 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08 4.768372e-07
+      exp3_no_decay tabpfn3        -0.015124 -0.024858 -0.007520        25 1.565218e-04 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08 6.260872e-04
+          exp3_l2sp tabpfn3        -0.030546 -0.043925 -0.019552        25 5.960464e-08 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08 4.768372e-07
+ exp3_diagscale_low tabpfn3        -0.000001 -0.000161  0.000189        25 4.243562e-01 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08 4.590459e-01
+exp3_diagscale_high tabpfn3        -0.000193 -0.001325  0.001123        25 2.295229e-01 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08 4.590459e-01
+      exp3_lora_low tabpfn3        -0.000139 -0.000831  0.000756        25 1.463330e-02 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08 4.389989e-02
+     exp3_lora_high tabpfn3        -0.003890 -0.007666 -0.000361        25 1.549721e-06 descriptive paired-dataset percentile bootstrap (nominal 95%)         False    5.960464e-08 9.298325e-06
 D · ADAPTATION TRAJECTORIES
 5 retained checkpoints; incomplete seed/fold groups are withheld.
 PD / TabICLv2 / credit: 
@@ -1412,11 +1666,12 @@ architecture      treatment  checkpoint_step     mean  minimum  maximum  dataset
      tabpfn3       no_decay              125 0.793683 0.793596 0.793769        25
      tabpfn3       no_decay             1500 0.781515 0.767613 0.795416        25
 Settings and primary endpoint are fixed in advance; both credit and OOD outcomes are reported. Historical benchmark exposure is disclosed.
-3.1_retention: 6 figures in figures/3.1_retention/
-  01  final_pd_tabicl
-  02  final_lgd_tabicl
-  03  final_lgd_tabpfn3
-  04  trajectory_pd_tabicl
-  05  trajectory_lgd_tabicl
-  06  trajectory_lgd_tabpfn3
+3.1_retention: 7 figures in figures/3.1_retention/
+  01  evaluation_coverage
+  02  from_released_pd_tabicl
+  03  final_pd_tabicl
+  04  from_released_lgd_tabicl
+  05  final_lgd_tabicl
+  06  from_released_lgd_tabpfn3
+  07  final_lgd_tabpfn3
 ```

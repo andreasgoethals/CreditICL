@@ -14,35 +14,31 @@ in the document, because that rescales its text with it.
 
 ## 0.1_data_exploration
 
-**01_pd_base_rates** — `pd_base_rates`
-
-Frequency of source label 1 per binary credit benchmark, sorted, with rates written on the bars; source-event definitions are not uniformly certified as mature defaults.
-
-**02_lgd_targets** — `lgd_targets`
+**01_lgd_targets** — `lgd_targets`
 
 LGD target histograms for seven processed benchmark tables, in registry order, with 40 bins on the loss scale [0,1] and dataset-specific vertical scales; titles report the share within 1e-4 of 0 or 1.
 
-**03_shapes** — `shapes`
+**02_shapes** — `shapes`
 
 Rows against features for the public processed source tables on logarithmic axes, with one named point per table; dotted lines mark Experiment 1's synthetic training geometry of 1,024 rows and at most 100 features, not benchmark limits. Experiment 2's TabICLv2 continuation uses larger synthetic tables.
 
-**04_table_inventory** — `table_inventory`
+**03_table_inventory** — `table_inventory`
 
 Public source-table inventory with one aligned row per dataset: categorical columns as a share of all source columns on the left, and missing feature entries as a share of all source feature entries on the right. Percentages are written beside the marks; axes have separate percentage ranges. PD (circles) and LGD (squares) label the prediction tasks. The inventory precedes prediction-time feature exclusions and fold-fitted encoding; a zero reflects the available processed table, not necessarily complete original records.
 
 ## 0.2_prior_visualisation_pd
 
-**01_accepted_class_exposure** — `accepted_class_exposure`
+**01_imbalance_vs_benchmark** — `imbalance_vs_benchmark`
+
+Cumulative distributions of the minority-class share per binary table for 500 unfiltered tasks from each generator and the PD benchmark tables. Each table has equal weight. Benchmark shares use up to 20,000 randomly sampled rows per table. Legends give table counts and medians.
+
+**02_accepted_class_exposure** — `accepted_class_exposure`
 
 Observed class-count shares among 48 accepted tasks per mixture and cumulative binary minority-share distributions from the same accepted stream, seed 1729; legends give total and binary task counts.
 
-**02_candidate_acceptance_difficulty** — `candidate_acceptance_difficulty`
+**03_candidate_acceptance_difficulty** — `candidate_acceptance_difficulty`
 
 Accepted/all candidate counts per source and mixture on the left, and cumulative ExtraTrees out-of-bag pseudo-R² for valid candidates versus accepted tables on the right, pooled across the mixtures in the same production-route diagnostic draw; legends give valid-candidate and accepted counts.
-
-**03_accepted_feature_exposure** — `accepted_feature_exposure`
-
-Cumulative distributions of non-padding feature count and the share of features with at most 20 distinct values among 48 accepted tasks per mixture; the latter is a type proxy rather than a categorical schema.
 
 **04_correlated_defaults** — `correlated_defaults`
 
@@ -52,11 +48,7 @@ Realised positive-label rates in 80 controlled tasks at a fixed 15% applicant ta
 
 Context against query summaries per synthetic task for cohort, covariate, prior-probability and selection shifts, 60 tasks with and 60 without each shift; the dashed line marks equality. Covariate means use the whole-table mean and standard deviation, so their opposite signs follow from centering; their distance from equality records the separation. Open gray squares mark shift-off tasks and blue circles mark shift-on tasks.
 
-**06_covariate_missingness** — `covariate_missingness`
-
-Missing-entry rates in six equally sized groups ordered from the lowest to highest value of one synthetic feature, repeated across six columns in 4,000 rows. Gray squares use a constant missingness probability; blue circles use feature-dependent probabilities. Both target 20% missing entries overall (dotted line); one fixed random draw creates sampling variation. No outcome labels enter the mask.
-
-**07_unfiltered_difficulty** — `unfiltered_difficulty`
+**06_unfiltered_difficulty** — `unfiltered_difficulty`
 
 ExtraTrees out-of-bag pseudo-R² for 120 unfiltered tasks per generator and real PD benchmarks averaged over three 1,024-row subsamples; marker fill records the hypothetical generic statistical-filter decision.
 
@@ -70,11 +62,7 @@ Raw loss mass at 0 against mass at 1 for 500 unfiltered credit tasks, with one s
 
 Share of rows tied at each table minimum and maximum in 500 tasks per generator, shown in separate panels with identical axes. Each point is one table after the same context-fitted target standardization, with ties defined within 1e-4 standardized units; these extrema are not economic loss zero and one.
 
-**03_zoib_response** — `zoib_response`
-
-ZOIB endpoint probabilities and interior loss mean against a shared controlled recovery driver, for macro values -1, 0 and +1; one parameter draw uses seed 0 from the production sampler, with the three component drivers held equal.
-
-**04_unfiltered_difficulty** — `unfiltered_difficulty`
+**03_unfiltered_difficulty** — `unfiltered_difficulty`
 
 ExtraTrees out-of-bag pseudo-R² for 120 unfiltered tasks per generator and real LGD benchmarks averaged over three 1,024-row subsamples, with medians and hypothetical statistical-filter decisions.
 
@@ -102,41 +90,29 @@ Small-context development-score differences from the seed-matched 0% credit cont
 
 ## 1.3_pd_results
 
-**01_paired_credit_effect** — `paired_credit_effect`
+**01_credit_and_ood_effects** — `credit_and_ood_effects`
 
-Final designated-holdout performance differences from the equally trained 0% credit control. Large points average paired dataset effects after five-fold and training-seed averaging; intervals are nominal 95% paired-dataset bootstrap intervals and small markers show seed means. Positive ROC-AUC or R² and negative log-loss or CRPS differences favor treatment.
+Final differences from the equally trained 0% credit control, one row per credit mixture. Panels give ROC-AUC and log loss on the designated credit holdout and ROC-AUC outside credit. Large points average paired dataset effects over five folds and three training seeds. Bars are nominal 95% paired-dataset bootstrap intervals and small gray marks give training-seed means. Horizontal scales differ between panels. The out-of-domain axis is symmetric-logarithmic where labeled.
 
 **02_per_dataset_control_gap** — `per_dataset_control_gap`
 
 Change in ROC-AUC from the equally trained 0% control on designated holdout datasets. Each row is a holdout dataset. Cells average the five paired fold differences per training seed, then average the three seeds. Positive values favor the credit mixture. A printed zero denotes an effect that rounds to zero at the displayed precision (3 decimals).
 
-**03_credit_generality_frontier** — `credit_generality_frontier`
+**03_component_removals** — `component_removals`
 
-Final mean credit performance difference against native-OOD performance difference for each credit mixture, relative to the equally trained 0% control. Horizontal and vertical bars are separate nominal 95% paired-dataset bootstrap intervals; small marks show paired training-seed effects. Higher ROC-AUC or R² is better on both axes; zero lines indicate no difference.
-
-**04_conditional_component_effects** — `conditional_component_effects`
-
-Final designated-holdout metric differences for five component removals from the full 50% prior package, with matched training seeds and five folds. Large points show mean paired-dataset effects, bars show nominal 95% dataset-bootstrap intervals, and small markers show training-seed means. Negative ROC-AUC or R² and positive log-loss or CRPS differences indicate deterioration after removal.
+Change in ROC-AUC on the designated credit holdout after removing one component from the full 50% credit package. Diamonds average paired dataset effects over five folds and three matched training seeds. Left: open circles give individual datasets and bars the nominal 95% paired-dataset bootstrap interval. Right: marks give the mean effect of each training seed. Both panels share one scale; negative differences are lower scores after removal.
 
 ## 1.4_lgd_results
 
-**01_paired_credit_effect** — `paired_credit_effect`
+**01_credit_and_ood_effects** — `credit_and_ood_effects`
 
-Final designated-holdout performance differences from the equally trained 0% credit control. Large points average paired dataset effects after five-fold and training-seed averaging; intervals are nominal 95% paired-dataset bootstrap intervals and small markers show seed means. Positive ROC-AUC or R² and negative log-loss or CRPS differences favor treatment.
+Final differences from the equally trained 0% credit control, one row per credit mixture. Panels give R² and CRPS on the designated credit holdout and R² outside credit. Large points average paired dataset effects over five folds and three training seeds. Bars are nominal 95% paired-dataset bootstrap intervals and small gray marks give training-seed means. Open circles give the individual credit datasets. Horizontal scales differ between panels. The out-of-domain axis is symmetric-logarithmic where labeled.
 
-**02_per_dataset_control_gap** — `per_dataset_control_gap`
+**02_component_removals** — `component_removals`
 
-Change in R² from the equally trained 0% control on designated holdout datasets. Each row is a holdout dataset. Cells average the five paired fold differences per training seed, then average the three seeds. Positive values favor the credit mixture. A printed zero denotes an effect that rounds to zero at the displayed precision (3 decimals).
+Change in R² on the designated credit holdout after removing one component from the full 50% credit package. Diamonds average paired dataset effects over five folds and three matched training seeds. Left: open circles give individual datasets and bars the nominal 95% paired-dataset bootstrap interval. Right: marks give the mean effect of each training seed. Both panels share one scale; negative differences are lower scores after removal.
 
-**03_credit_generality_frontier** — `credit_generality_frontier`
-
-Final mean credit performance difference against native-OOD performance difference for each credit mixture, relative to the equally trained 0% control. Horizontal and vertical bars are separate nominal 95% paired-dataset bootstrap intervals; small marks show paired training-seed effects. Higher ROC-AUC or R² is better on both axes; zero lines indicate no difference.
-
-**04_conditional_component_effects** — `conditional_component_effects`
-
-Final designated-holdout metric differences for five component removals from the full 50% prior package, with matched training seeds and five folds. Large points show mean paired-dataset effects, bars show nominal 95% dataset-bootstrap intervals, and small markers show training-seed means. Negative ROC-AUC or R² and positive log-loss or CRPS differences indicate deterioration after removal.
-
-**05_observed_predicted_endpoint_mass** — `observed_predicted_endpoint_mass`
+**03_observed_predicted_endpoint_mass** — `observed_predicted_endpoint_mass`
 
 Portfolio-average predicted versus observed mass near full recovery (loss 0) and total loss (loss 1) for designated-holdout LGD datasets. Each mark is a dataset/training-seed mean over five folds; colors and shapes distinguish credit mixtures and released TabICLv2. The diagonal marks aggregate agreement. Endpoint tolerance is 1e-4; predictive masses use the 99-level quantile approximation. This is not conditional calibration.
 
@@ -144,120 +120,96 @@ Portfolio-average predicted versus observed mass near full recovery (loss 0) and
 
 ## 2.1_pd_finetuning
 
-**01_loss_tabicl** — `loss_tabicl`
+**01_synthetic_loss** — `synthetic_loss`
 
-PD query cross-entropy on synthetic tables for TabICLv2. Each recorded value averages 100 optimizer updates. Panels give the fixed peak learning rates, colors give credit-task fractions, and thin lines show each training seed. Thick lines average the two seeds at shared logged updates.
-
-**02_loss_tabpfn3** — `loss_tabpfn3`
-
-PD query cross-entropy on synthetic tables for TabPFN-3. Each recorded value averages 100 optimizer updates. Panels give the fixed peak learning rates, colors give credit-task fractions, and thin lines show each training seed. Thick lines average the two seeds at shared logged updates.
+PD query cross-entropy on synthetic tables against optimizer updates. Each recorded value averages 100 optimizer updates. Rows give the backbones with separate vertical scales and columns the two fixed peak rates. Colors give credit-task fractions, thin lines show each training seed and thick lines average the two seeds at shared logged updates.
 
 ## 2.2_lgd_finetuning
 
-**01_loss_tabicl** — `loss_tabicl`
+**01_synthetic_loss** — `synthetic_loss`
 
-LGD synthetic query loss for TabICLv2. Pinball loss averages the 999 predicted quantile levels on standardized targets. Each recorded value averages 100 optimizer updates. Panels give the two peak rates, colors give credit-task fractions, thin lines show training seeds and thick lines average the seeds at common updates. A symmetric-log axis, where labeled, is linear within the interval from -1 to 1.
-
-**02_loss_tabpfn3** — `loss_tabpfn3`
-
-LGD synthetic query loss for TabPFN-3. The loss sums bar-distribution CRPS and the squared error of the decoded mean, both with weight one, in the standardized target space. The MSE is uncapped. Several traces overlap at large losses. The loss-window table reports counts and maxima by backbone and mixture. Each recorded value averages 100 optimizer updates. Panels give the two peak rates, colors give credit-task fractions, thin lines show training seeds and thick lines average the seeds at common updates. A symmetric-log axis, where labeled, is linear within the interval from -1 to 1.
+LGD synthetic query loss on context-standardized targets against optimizer updates. TabICLv2 uses pinball loss averaged over 999 quantile levels. TabPFN-3 sums bar-distribution CRPS and the uncapped squared error of the decoded mean, both with weight one. Each recorded value averages 100 optimizer updates. Rows give the backbones with separate vertical scales and columns the two fixed peak rates. Colors give credit-task fractions, thin lines show each training seed and thick lines average the two seeds at shared logged updates. A symmetric-log axis, where labeled, is linear between -1 and 1.
 
 ## 2.3_pd_results
 
-**01_credit_control_tabicl** — `credit_control_tabicl`
+**01_credit_vs_generic** — `credit_vs_generic`
 
-Final credit-benchmark differences from 0% continuation at the same backbone and peak learning rate, after 1,500 updates. Large points average paired dataset effects over five folds and two training seeds; intervals resample datasets (nominal 95%) and small markers show seed means. Positive ROC-AUC or R² and negative log-loss or CRPS differences favor the credit mixture.
+Final differences from 0% continuation at the same backbone and peak learning rate after 1,500 updates. Rows give the credit mixture and rate; panels give ROC-AUC and log loss on credit and ROC-AUC outside credit. Large points average paired dataset effects over five folds and two training seeds. Bars are nominal 95% paired-dataset bootstrap intervals and small gray marks give seed means. Horizontal scales differ between panels and backbones. An out-of-domain axis is symmetric-logarithmic where labeled.
 
-**02_dataset_effects_tabicl** — `dataset_effects_tabicl`
+**02_dataset_effects** — `dataset_effects`
 
-TabICLv2 change in ROC-AUC from the equally trained 0% control on all credit datasets. Each cell averages five paired folds and two training seeds. Positive values favor the credit mixture. Both backbone panels share one symmetric color scale. A printed zero denotes an effect that rounds to zero at the displayed precision (4 decimals).
+Change in ROC-AUC from the equally trained 0% control for every credit dataset, multiplied by 1,000. Columns give the credit share and peak learning rate within each backbone. Each cell averages five paired folds and two training seeds. Rows are sorted by their mean change over all twelve columns. Both panels share one symmetric color scale; positive values favor the credit mixture. A printed zero rounds to zero at one decimal.
 
-**03_credit_control_tabpfn3** — `credit_control_tabpfn3`
+**03_change_over_updates_tabicl** — `change_over_updates_tabicl`
 
-Final credit-benchmark differences from 0% continuation at the same backbone and peak learning rate, after 1,500 updates. Large points average paired dataset effects over five folds and two training seeds; intervals resample datasets (nominal 95%) and small markers show seed means. Positive ROC-AUC or R² and negative log-loss or CRPS differences favor the credit mixture.
+TabICLv2 change in full-table five-fold ROC-AUC from its released weights against optimizer updates 125, 250, 500, 1,000 and 1,500. Columns give the credit benchmark and native out-of-domain datasets; rows give the fixed peak rates. Points average two training seeds and shading spans their dataset-mean scores. Missing checkpoints are not connected; the final update is the primary endpoint. An out-of-domain axis is symmetric-logarithmic where labeled.
 
-**04_dataset_effects_tabpfn3** — `dataset_effects_tabpfn3`
+**04_change_over_updates_tabpfn3** — `change_over_updates_tabpfn3`
 
-TabPFN-3 change in ROC-AUC from the equally trained 0% control on all credit datasets. Each cell averages five paired folds and two training seeds. Positive values favor the credit mixture. Both backbone panels share one symmetric color scale. A printed zero denotes an effect that rounds to zero at the displayed precision (4 decimals).
+TabPFN-3 change in full-table five-fold ROC-AUC from its released weights against optimizer updates 125, 250, 500, 1,000 and 1,500. Columns give the credit benchmark and native out-of-domain datasets; rows give the fixed peak rates. Points average two training seeds and shading spans their dataset-mean scores. Missing checkpoints are not connected; the final update is the primary endpoint. An out-of-domain axis is symmetric-logarithmic where labeled.
 
-**05_checkpoints_tabicl** — `checkpoints_tabicl`
+**05_change_from_released** — `change_from_released`
 
-Full-table five-fold ROC-AUC against optimizer updates 125, 250, 500, 1,000, 1,500 for four mixtures at each fixed peak rate, on the credit benchmark and native OOD. Points average the 2 registered training seeds; shading spans their dataset-mean scores; vertical bars give that range at isolated checkpoints. Missing checkpoints are not connected; the final update is the primary endpoint.
+Final differences from the matching released weights after 1,500 continuation updates, including the 0% generic arms. Rows give the credit mixture and peak rate; columns give ROC-AUC on credit and outside credit. Large points average paired dataset effects over five folds and two training seeds. Bars are separate nominal 95% paired-dataset bootstrap intervals and small gray marks give seed means. Horizontal scales differ between panels. An out-of-domain axis is symmetric-logarithmic where labeled.
 
-**06_checkpoints_tabpfn3** — `checkpoints_tabpfn3`
+**06_ood_dataset_spread** — `ood_dataset_spread`
 
-Full-table five-fold ROC-AUC against optimizer updates 125, 250, 500, 1,000, 1,500 for four mixtures at each fixed peak rate, on the credit benchmark and native OOD. Points average the 2 registered training seeds; shading spans their dataset-mean scores; vertical bars give that range at isolated checkpoints. Missing checkpoints are not connected; the final update is the primary endpoint.
-
-**07_credit_ood_control** — `credit_ood_control`
-
-Credit versus native-OOD performance differences from equally trained 0% continuation at the same backbone and fixed peak rate. Colors identify mixtures and marker shapes identify rates; small points show seed means. Horizontal and vertical bars independently resample the two dataset domains (nominal 95% intervals), after averaging five folds and two training seeds. Higher ROC-AUC or R² is better on both axes.
-
-**08_credit_ood_released** — `credit_ood_released`
-
-Credit versus native-OOD performance differences from matching released weights after 1,500 continuation updates, including the 0% generic controls. Colors identify mixtures and shapes distinguish the two fixed rates within each backbone. Bars are separate nominal 95% paired-dataset bootstrap intervals and small points show seed means. A negative difference indicates lower performance than the released model.
+Change in ROC-AUC from released weights on each native out-of-domain dataset after 1,500 updates. Every dot is one dataset averaged over five folds and two training seeds. Black bars mark medians and outlined diamonds means. Numbers on the right count datasets scoring below the released model. Both backbones share a symmetric-logarithmic axis, linear within the interval stated on the axis.
 
 ## 2.4_lgd_results
 
-**01_credit_control_tabicl** — `credit_control_tabicl`
+**01_credit_vs_generic** — `credit_vs_generic`
 
-Final credit-benchmark differences from 0% continuation at the same backbone and peak learning rate, after 1,500 updates. Large points average paired dataset effects over five folds and two training seeds; intervals resample datasets (nominal 95%) and small markers show seed means. Positive ROC-AUC or R² and negative log-loss or CRPS differences favor the credit mixture.
+Final differences from 0% continuation at the same backbone and peak learning rate after 1,500 updates. Rows give the credit mixture and rate; panels give R² and CRPS on credit and R² outside credit. Large points average paired dataset effects over five folds and two training seeds. Bars are nominal 95% paired-dataset bootstrap intervals and small gray marks give seed means. Horizontal scales differ between panels and backbones. An out-of-domain axis is symmetric-logarithmic where labeled.
 
-**02_dataset_effects_tabicl** — `dataset_effects_tabicl`
+**02_dataset_effects** — `dataset_effects`
 
-TabICLv2 change in R² from the equally trained 0% control on all credit datasets. Each cell averages five paired folds and two training seeds. Positive values favor the credit mixture. Both backbone panels share one symmetric color scale. A printed zero denotes an effect that rounds to zero at the displayed precision (4 decimals).
+Change in R² from the equally trained 0% control for every credit dataset, multiplied by 1,000. Columns give the credit share and peak learning rate within each backbone. Each cell averages five paired folds and two training seeds. Rows are sorted by their mean change over all twelve columns. Both panels share one symmetric color scale; positive values favor the credit mixture. A printed zero rounds to zero at one decimal.
 
-**03_credit_control_tabpfn3** — `credit_control_tabpfn3`
+**03_change_over_updates_tabicl** — `change_over_updates_tabicl`
 
-Final credit-benchmark differences from 0% continuation at the same backbone and peak learning rate, after 1,500 updates. Large points average paired dataset effects over five folds and two training seeds; intervals resample datasets (nominal 95%) and small markers show seed means. Positive ROC-AUC or R² and negative log-loss or CRPS differences favor the credit mixture.
+TabICLv2 change in full-table five-fold R² from its released weights against optimizer updates 125, 250, 500, 1,000 and 1,500. Columns give the credit benchmark and native out-of-domain datasets; rows give the fixed peak rates. Points average two training seeds and shading spans their dataset-mean scores. Missing checkpoints are not connected; the final update is the primary endpoint. An out-of-domain axis is symmetric-logarithmic where labeled.
 
-**04_dataset_effects_tabpfn3** — `dataset_effects_tabpfn3`
+**04_change_over_updates_tabpfn3** — `change_over_updates_tabpfn3`
 
-TabPFN-3 change in R² from the equally trained 0% control on all credit datasets. Each cell averages five paired folds and two training seeds. Positive values favor the credit mixture. Both backbone panels share one symmetric color scale. A printed zero denotes an effect that rounds to zero at the displayed precision (4 decimals).
+TabPFN-3 change in full-table five-fold R² from its released weights against optimizer updates 125, 250, 500, 1,000 and 1,500. Columns give the credit benchmark and native out-of-domain datasets; rows give the fixed peak rates. Points average two training seeds and shading spans their dataset-mean scores. Missing checkpoints are not connected; the final update is the primary endpoint. An out-of-domain axis is symmetric-logarithmic where labeled.
 
-**05_checkpoints_tabicl** — `checkpoints_tabicl`
+**05_change_from_released** — `change_from_released`
 
-Full-table five-fold R² against optimizer updates 125, 250, 500, 1,000, 1,500 for four mixtures at each fixed peak rate, on the credit benchmark and native OOD. Points average the 2 registered training seeds; shading spans their dataset-mean scores; vertical bars give that range at isolated checkpoints. Missing checkpoints are not connected; the final update is the primary endpoint.
+Final differences from the matching released weights after 1,500 continuation updates, including the 0% generic arms. Rows give the credit mixture and peak rate; columns give R² on credit and outside credit. Large points average paired dataset effects over five folds and two training seeds. Bars are separate nominal 95% paired-dataset bootstrap intervals and small gray marks give seed means. Horizontal scales differ between panels. An out-of-domain axis is symmetric-logarithmic where labeled.
 
-**06_checkpoints_tabpfn3** — `checkpoints_tabpfn3`
+**06_ood_dataset_spread** — `ood_dataset_spread`
 
-Full-table five-fold R² against optimizer updates 125, 250, 500, 1,000, 1,500 for four mixtures at each fixed peak rate, on the credit benchmark and native OOD. Points average the 2 registered training seeds; shading spans their dataset-mean scores; vertical bars give that range at isolated checkpoints. Missing checkpoints are not connected; the final update is the primary endpoint.
-
-**07_credit_ood_control** — `credit_ood_control`
-
-Credit versus native-OOD performance differences from equally trained 0% continuation at the same backbone and fixed peak rate. Colors identify mixtures and marker shapes identify rates; small points show seed means. Horizontal and vertical bars independently resample the two dataset domains (nominal 95% intervals), after averaging five folds and two training seeds. Higher ROC-AUC or R² is better on both axes. Both panels share each axis. The symmetric-log native-OOD axis is linear within ±0.001 R² and labels the original differences.
-
-**08_credit_ood_released** — `credit_ood_released`
-
-Credit versus native-OOD performance differences from matching released weights after 1,500 continuation updates, including the 0% generic controls. Colors identify mixtures and shapes distinguish the two fixed rates within each backbone. Bars are separate nominal 95% paired-dataset bootstrap intervals and small points show seed means. A negative difference indicates lower performance than the released model. Both panels share each axis. The symmetric-log native-OOD axis is linear within ±0.001 R² and labels the original differences.
-
-**09_video_transcoding_fold_errors** — `video_transcoding_fold_errors`
-
-TabPFN-3 trained on 100% credit tasks and evaluated on the public video transcoding regression dataset, selected after inspecting the OOD results. Each gray line follows one of five test folds. At each checkpoint its RMSE is divided by the released model's RMSE on the same fold. Blue marks give the five-fold median. Panels separate the two training seeds and peak learning rates. The vertical scale is logarithmic; the dashed line at 1 represents released-model error. Missing checkpoints interrupt the lines.
+Change in R² from released weights on each native out-of-domain dataset after 1,500 updates. Every dot is one dataset averaged over five folds and two training seeds. Black bars mark medians and outlined diamonds means. Numbers on the right count datasets scoring below the released model. Both backbones share a symmetric-logarithmic axis, linear within the interval stated on the axis.
 
 # 3. Experiment 3
 
 ## 3.1_retention
 
-**01_final_pd_tabicl** — `final_pd_tabicl`
+**01_evaluation_coverage** — `evaluation_coverage`
+
+Number of new Experiment 3 model checkpoints scored on both the credit and native out-of-domain benchmarks, out of twelve planned per task, backbone and optimizer update. Twelve covers six recipes and two training seeds. Reused Experiment 2 controls are excluded.
+
+**02_from_released_pd_tabicl** — `from_released_pd_tabicl`
+
+Final change from released weights for two reused full-update rates and six constrained recipes at 50% credit. Columns give the credit benchmark and native out-of-domain datasets on separate horizontal scales. Large points average paired dataset effects over five folds and two training seeds. Bars are nominal 95% paired-dataset bootstrap intervals and small gray marks give seed means. Positive differences are higher scores than the released model.
+
+**03_final_pd_tabicl** — `final_pd_tabicl`
 
 Final credit and native-OOD differences paired by seed and dataset. Top: each recipe minus primary-rate full CPT, except L2-SP minus no-decay to isolate anchoring. Bottom: each recipe minus lower-rate full CPT; large markers show means, small gray markers show the two paired seed effects, and intervals are descriptive nominal 95% paired-dataset bootstrap intervals.
 
-**02_final_lgd_tabicl** — `final_lgd_tabicl`
+**04_from_released_lgd_tabicl** — `from_released_lgd_tabicl`
+
+Final change from released weights for two reused full-update rates and six constrained recipes at 50% credit. Columns give the credit benchmark and native out-of-domain datasets on separate horizontal scales. Large points average paired dataset effects over five folds and two training seeds. Bars are nominal 95% paired-dataset bootstrap intervals and small gray marks give seed means. Positive differences are higher scores than the released model.
+
+**05_final_lgd_tabicl** — `final_lgd_tabicl`
 
 Final credit and native-OOD differences paired by seed and dataset. Top: each recipe minus primary-rate full CPT, except L2-SP minus no-decay to isolate anchoring. Bottom: each recipe minus lower-rate full CPT; large markers show means, small gray markers show the two paired seed effects, and intervals are descriptive nominal 95% paired-dataset bootstrap intervals.
 
-**03_final_lgd_tabpfn3** — `final_lgd_tabpfn3`
+**06_from_released_lgd_tabpfn3** — `from_released_lgd_tabpfn3`
+
+Final change from released weights for two reused full-update rates and six constrained recipes at 50% credit. Columns give the credit benchmark and native out-of-domain datasets on separate horizontal scales. Large points average paired dataset effects over five folds and two training seeds. Bars are nominal 95% paired-dataset bootstrap intervals and small gray marks give seed means. Positive differences are higher scores than the released model.
+
+**07_final_lgd_tabpfn3** — `final_lgd_tabpfn3`
 
 Final credit and native-OOD differences paired by seed and dataset. Top: each recipe minus primary-rate full CPT, except L2-SP minus no-decay to isolate anchoring. Bottom: each recipe minus lower-rate full CPT; large markers show means, small gray markers show the two paired seed effects, and intervals are descriptive nominal 95% paired-dataset bootstrap intervals.
-
-**04_trajectory_pd_tabicl** — `trajectory_pd_tabicl`
-
-Full-table five-fold ROC-AUC against optimizer updates 125, 250, 500, 1,000, 1,500 for six recipes and both reused full-CPT rates, separated into full-update, DiagScale and LoRA panels, on the credit benchmark and native OOD. Points average the 2 registered training seeds; shading spans their dataset-mean scores; vertical bars give that range at isolated checkpoints. Missing checkpoints are not connected; the final update is the primary endpoint.
-
-**05_trajectory_lgd_tabicl** — `trajectory_lgd_tabicl`
-
-Full-table five-fold R² against optimizer updates 125, 250, 500, 1,000, 1,500 for six recipes and both reused full-CPT rates, separated into full-update, DiagScale and LoRA panels, on the credit benchmark and native OOD. Points average the 2 registered training seeds; shading spans their dataset-mean scores; vertical bars give that range at isolated checkpoints. Missing checkpoints are not connected; the final update is the primary endpoint.
-
-**06_trajectory_lgd_tabpfn3** — `trajectory_lgd_tabpfn3`
-
-Full-table five-fold R² against optimizer updates 125, 250, 500, 1,000, 1,500 for six recipes and both reused full-CPT rates, separated into full-update, DiagScale and LoRA panels, on the credit benchmark and native OOD. Points average the 2 registered training seeds; shading spans their dataset-mean scores; vertical bars give that range at isolated checkpoints. Missing checkpoints are not connected; the final update is the primary endpoint.

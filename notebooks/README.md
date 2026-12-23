@@ -7,10 +7,10 @@ notebooks give the loss traces and development diagnostics behind the comparison
 
 | Question | Where to look | What the comparison tells you |
 |---|---|---|
-| Which features of credit tables does the prior reproduce? | [0.1–0.3 · Data and priors](<0. General/>) | Compare real tables, accepted synthetic tasks and controlled mechanism draws. Raw LGD endpoint mass measures full recovery and total loss. Standardized endpoint ties measure repeated minima and maxima. |
-| Does the credit prior help from scratch? | [1.3 PD and 1.4 LGD · Results](<1. Experiment 1/>) | Compare each mixture with 0% credit. At 50%, each component removal shows its contribution in the presence of the remaining components. |
+| Which features of credit tables does the prior reproduce? | [0.1–0.3 · Data and priors](<0. General/>) | Compare real tables, accepted synthetic tasks and controlled mechanism draws. Notebook 0.2 places the class balance of both generators beside the PD benchmark. Raw LGD endpoint mass measures full recovery and total loss. Standardized endpoint ties measure repeated minima and maxima. |
+| Does the credit prior help from scratch? | [1.3 PD and 1.4 LGD · Results](<1. Experiment 1/>) | Compare each mixture with 0% credit, reading credit and out-of-domain effects on the same row. At 50%, each component removal shows its contribution in the presence of the remaining components. |
 | What changes when continuing a released model? | [2.3 PD and 2.4 LGD · Results](<2. Experiment 2/>) | Compare each credit mixture with the 0% continuation at the same rate and seed, then with the released weights. Read credit and out-of-domain scores together. |
-| Does restricting weight updates preserve generality? | [3.1 · Retention](<3. Experiment 3/>) | Compare six recipes on the same 50% mixture. No decay versus ordinary decay tests shrinkage. L2-SP versus no decay tests anchoring to the released weights. |
+| Does restricting weight updates preserve generality? | [3.1 · Retention](<3. Experiment 3/>) | Check coverage first. Then compare six recipes and both full-update rates with the released weights, all on the 50% mixture. No decay versus ordinary decay tests shrinkage. L2-SP versus no decay tests anchoring to the released weights. |
 | What happened during optimization? | [1.1–1.2 · Scratch](<1. Experiment 1/>) and [2.1–2.2 · Continued pretraining](<2. Experiment 2/>) | Inspect training coverage, losses, monitoring performance and parameter drift where recorded. Loss spikes are measured in logged windows of 100 updates. |
 
 ## How to read an effect
@@ -37,11 +37,23 @@ was evaluated.
 
 In 2.1 and 2.2, the paired development table compares the released model with the final
 checkpoint under the short-context monitor. Use 2.3 and 2.4 for full-table checkpoint
-trajectories. Notebook 2.4 follows up the largest LGD failure on `video_transcoding`. Its
-figure divides each fold's RMSE by the released model's RMSE on that same fold and shows
-each rate and seed. The accompanying table reports R² and tests sensitivity to excluding
-that dataset from the OOD average. Notebook 3.1 reports available credit and OOD checkpoints
-before comparing the six retention recipes.
+trajectories, drawn as the change from released weights. Both notebooks show every OOD dataset
+beside its mean and median. Notebook 2.4 follows up the largest LGD failure on `video_transcoding`
+in a table that also reports the mean change on the other 24 datasets. Notebook 3.1 maps the
+scored checkpoints before comparing recipes and withholds effects for incomplete groups.
+
+### What is drawn and what stays in tables
+
+A figure is kept when position, spread or agreement matters. Exact scores, secondary metrics
+and near-constant diagnostics stay in the tables and the printed summary of each notebook.
+
+| Result | Where it appears | Reason |
+|---|---|---|
+| Credit and OOD effects | One row per recipe, in aligned panels | The gain and its cost belong to the same model. |
+| Some OOD changes in 1.3, 1.4 and 2.4 | Labelled symmetric-log axis | One failed recipe would hide all other effects on a linear axis. |
+| Feature width and missing-entry checks in 0.2 | Tables | Width is matched by design. The missing-entry check is one controlled draw. |
+| Scratch models against released weights | Printed summary in 1.3 and 1.4 | The pretraining budgets differ, so the gap does not isolate the prior. |
+| Intermediate checkpoints in 3.1 | Table with gaps marked | Most recipes have scores at only two updates. |
 
 ## Inputs and reproduction
 

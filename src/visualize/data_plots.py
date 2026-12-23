@@ -31,7 +31,7 @@ import pandas as pd
 
 from src.data.dataset_registry import datasets_for_task, display_name, is_proprietary, sort_key
 from src.visualize import style
-from src.visualize.plot_data import load_plot_data
+from src.visualize.plot_data import load_plot_data, load_plot_matrix
 
 
 def feature_policy_inventory(by_task: dict[str, dict]) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -63,17 +63,25 @@ def feature_policy_inventory(by_task: dict[str, dict]) -> tuple[pd.DataFrame, pd
     ])
 
 
-def load_all(task: str, *, verbose: bool = True) -> dict[str, Any]:
+def load_all(task: str, *, verbose: bool = True, matrix_only: bool = False) -> dict[str, Any]:
     """Read processed inputs without rebuilding caches. Report absent datasets."""
+    loader = load_plot_matrix if matrix_only else load_plot_data
     out: dict[str, Any] = {}
     for slug in datasets_for_task(task):
         try:
-            out[slug] = load_plot_data(task, slug)
+            out[slug] = loader(task, slug)
         except FileNotFoundError as exc:
             if verbose:
                 detail = "" if is_proprietary(slug) else f": {exc}"
                 print(f"  skipped {task}/{display_name(slug)}: {type(exc).__name__}{detail}")
     return out
+
+
+def _missing_share(matrix):
+    """Count missing entries without allocating a table-sized boolean mask."""
+    if not matrix.size:
+        return np.nan
+    return sum(np.count_nonzero(np.isnan(column)) for column in matrix.T) / matrix.size
 
 
 def summary_table(datasets: dict[str, Any], task: str) -> pd.DataFrame:
@@ -93,7 +101,7 @@ def summary_table(datasets: dict[str, Any], task: str) -> pd.DataFrame:
             "features": None if private else ds.n_features,
             "categorical": None if private else len(ds.cat_indices),
             "% categorical": None if private else round(100 * len(ds.cat_indices) / max(1, ds.n_features), 1),
-            "missing %": None if private else round(100 * float(np.isnan(ds.X).mean()), 2),
+            "missing %": None if private else round(100 * _missing_share(ds.X), 2),
         }
         if task == "lgd":
             rec.update(
@@ -355,7 +363,7 @@ def plot_missingness(datasets_by_task: dict[str, dict[str, Any]]):
         for slug, ds in datasets.items():
             if is_proprietary(slug):
                 continue
-            rows.append((slug.split(".", 1)[-1], task, float(np.isnan(ds.X).mean())))
+            rows.append((slug.split(".", 1)[-1], task, _missing_share(ds.X)))
     # Ascending, so the largest share is the TOP bar — the same reading order as every other
     # ranked bar chart here (a horizontal bar chart draws its first row at the bottom).
     rows.sort(key=lambda r: r[2])
@@ -392,7 +400,7 @@ def table_inventory(datasets_by_task: dict[str, dict[str, Any]]) -> pd.DataFrame
                 "task": task,
                 "dataset": slug,
                 "categorical_share": len(ds.cat_indices) / ds.n_features if ds.n_features else np.nan,
-                "missing_share": float(np.isnan(X).mean()) if X.size else np.nan,
+                "missing_share": _missing_share(X),
             })
     return pd.DataFrame(records, columns=["task", "dataset", "categorical_share", "missing_share"])
 

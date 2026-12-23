@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.lines import Line2D
-from matplotlib.ticker import FuncFormatter, LogLocator, NullLocator
+from matplotlib.ticker import FuncFormatter, LogLocator, MaxNLocator, NullLocator
 
 from src.experiments import results
 from src.experiments.design import (
@@ -124,6 +124,86 @@ def monitoring_changes(track):
     return groups.Change.mean().where(groups.Seed.nunique().eq(len(SEEDS))).unstack("Mixture")
 
 
+def _loss_range(runs):
+    """All recorded losses, their nonzero magnitudes and whether they need a signed log axis."""
+    values = np.concatenate([f.train_loss.to_numpy() for f in runs.values()])
+    if not np.isfinite(values).all():
+        raise ValueError("Non-finite recorded loss cannot be silently removed from the training figure")
+    magnitudes = np.abs(values[values != 0])
+    return values, magnitudes, bool(len(magnitudes) and magnitudes.max() / magnitudes.min() > 1e4)
+
+
+def _draw_traces(ax, runs, configs, lr_index, *, metric="loss", datasets=()):
+    """Every seed at one fixed rate, plus the mean of complete seed pairs."""
+    for fraction in (0, .25, .5, 1):
+        curves = []
+        color = style.credit_fraction_colour(fraction)
+        for name, frame in runs.items():
+            r = configs[name]
+            if r["lr_index"] != lr_index or r["prior"]["credit_fraction"] != fraction:
+                continue
+            value = frame.train_loss if metric == "loss" else training._mean_metric(frame, metric, datasets=datasets)
+            if len(value) != len(frame):
+                continue
+            series = pd.Series(value.to_numpy(), index=frame.step).dropna()
+            if series.empty:
+                continue
+            ax.plot(series.index, series, color=color, alpha=.25, linewidth=style.TRACE_LINE,
+                    linestyle=style.credit_fraction_line(fraction))
+            curves.append(series.rename(r["seed"]))
+        if len(curves) == len(SEEDS):
+            common = pd.concat(curves, axis=1, join="inner").dropna()
+            ax.plot(common.index, common.mean(axis=1), color=color, linewidth=style.EFFECT_LINE,
+                    linestyle=style.credit_fraction_line(fraction))
+
+
+def _loss_ticks(ax, values, magnitudes):
+    if magnitudes.max() > 1e12:
+        # The default symlog locator crowds -1/0/+1 into the same pixels when
+        # finite tail losses span hundreds of decades. Keep zero and use a
+        # sparse set of decades; retain every observation on the shared scale.
+        exponent = int(np.ceil(np.log10(magnitudes.max())))
+        spacing = max(1, int(np.ceil(exponent / 6)))
+        powers = 10. ** np.arange(spacing, exponent + 1, spacing)
+        ticks = (list(-powers[::-1]) if values.min() < 0 else []) + [0.]
+        ticks += list(powers) if values.max() > 0 else []
+        ax.set_yticks(ticks)
+        if values.min() >= 0:
+            ax.set_ylim(bottom=0)
+
+
+def training_overview(track):
+    """Both backbones' synthetic losses: rows are backbones, columns the two fixed rates."""
+    configs = {r["_run_name"]: r for r in expand_with_seeds(
+        load(paths.config_path(f"Exp2_{track.upper()}"), allow_placeholders=True))}
+    runs = {n: d for n, d in training.load_loss_logs(track, "exp2").items() if n in configs and not d.empty}
+    backbones = [b for b in BACKBONES if any(configs[n]["architecture"] == b for n in runs)]
+    if not backbones:
+        return campaign.availability("No training traces match the current fixed-rate design.")
+    style.apply()
+    fig, axes = plt.subplots(len(backbones), 2, squeeze=False, sharex=True, sharey="row",
+                             figsize=style.grid_figsize(2, len(backbones), panel_ratio=.68))
+    for backbone, row in zip(backbones, axes):
+        own = {n: d for n, d in runs.items() if configs[n]["architecture"] == backbone}
+        values, magnitudes, wide = _loss_range(own)
+        for lr_index, ax in enumerate(row):
+            _draw_traces(ax, own, configs, lr_index)
+            ax.set_title(f"{BACKBONES[backbone]} · peak LR {RATES[backbone][lr_index]:g}")
+            if wide:
+                ax.set_yscale("symlog", linthresh=1)
+        if wide:
+            _loss_ticks(row[0], values, magnitudes)
+        objective = ("Cross-entropy" if track == "pd" else
+                     "Pinball loss" if backbone == "tabicl" else "CRPS + MSE")
+        row[0].set_ylabel(objective + ("\n(symlog, linear to ±1)" if wide else ""))
+    for ax in axes[-1]:
+        ax.set_xlabel("Optimizer updates")
+    style.legend_below(fig, [Line2D([], [], color=style.credit_fraction_colour(f),
+                             linestyle=style.credit_fraction_line(f), label=style.prior_mix_label(f))
+                             for f in (0, .25, .5, 1)], ncol=4)
+    return fig
+
+
 def training_curves(track, backbone, *, metric="loss"):
     """Separate predetermined rates; losses never mix architectures."""
     cfg = load(paths.config_path(f"Exp2_{track.upper()}"), allow_placeholders=True)
@@ -137,49 +217,16 @@ def training_curves(track, backbone, *, metric="loss"):
     datasets = training.comparable_datasets(runs, metric)[0] if metric != "loss" else []
     log_loss_axis = False
     if metric == "loss":
-        values = np.concatenate([f.train_loss.to_numpy() for f in runs.values()])
-        if not np.isfinite(values).all():
-            raise ValueError("Non-finite recorded loss cannot be silently removed from the training figure")
-        magnitudes = np.abs(values[values != 0])
-        log_loss_axis = bool(len(magnitudes) and magnitudes.max() / magnitudes.min() > 1e4)
+        values, magnitudes, log_loss_axis = _loss_range(runs)
     style.apply()
     fig, axes = plt.subplots(1, 2, sharey=True, figsize=style.figsize(style.WIDTH_FULL, .6))
     for lr_index, ax in enumerate(axes):
-        for fraction in (0, .25, .5, 1):
-            curves = []
-            color = style.credit_fraction_colour(fraction)
-            for name, frame in runs.items():
-                r = configs[name]
-                if r["lr_index"] != lr_index or r["prior"]["credit_fraction"] != fraction:
-                    continue
-                value = frame.train_loss if metric == "loss" else training._mean_metric(frame, metric, datasets=datasets)
-                if len(value) != len(frame):
-                    continue
-                series = pd.Series(value.to_numpy(), index=frame.step).dropna()
-                if series.empty:
-                    continue
-                ax.plot(series.index, series, color=color, alpha=.25, linewidth=style.TRACE_LINE,
-                        linestyle=style.credit_fraction_line(fraction))
-                curves.append(series.rename(r["seed"]))
-            if len(curves) == len(SEEDS):
-                common = pd.concat(curves, axis=1, join="inner").dropna()
-                ax.plot(common.index, common.mean(axis=1), color=color, linewidth=style.EFFECT_LINE,
-                        linestyle=style.credit_fraction_line(fraction))
+        _draw_traces(ax, runs, configs, lr_index, metric=metric, datasets=datasets)
         ax.set(xlabel="Optimizer updates", title=f"Fixed peak LR {RATES[backbone][lr_index]:g}")
         if log_loss_axis:
             ax.set_yscale("symlog", linthresh=1)
-    if log_loss_axis and magnitudes.max() > 1e12:
-        # The default symlog locator crowds -1/0/+1 into the same pixels when
-        # finite tail losses span hundreds of decades. Keep zero and use a
-        # sparse set of decades; retain every observation on the shared scale.
-        exponent = int(np.ceil(np.log10(magnitudes.max())))
-        spacing = max(1, int(np.ceil(exponent / 6)))
-        powers = 10. ** np.arange(spacing, exponent + 1, spacing)
-        ticks = (list(-powers[::-1]) if values.min() < 0 else []) + [0.]
-        ticks += list(powers) if values.max() > 0 else []
-        axes[0].set_yticks(ticks)
-        if values.min() >= 0:
-            axes[0].set_ylim(bottom=0)
+    if log_loss_axis:
+        _loss_ticks(axes[0], values, magnitudes)
     axes[0].set_ylabel(("100-update mean query loss" + ("\n(symlog; linear within ±1)" if log_loss_axis else ""))
                       if metric == "loss" else f"Development {style.metric_label(metric)}")
     objective = ("query cross-entropy" if track == "pd" else
@@ -260,6 +307,54 @@ def checkpoint_curves(track, backbone, *, experiment=2, metric=None):
         handles.append(Line2D([], [], color=style.REFERENCE, linestyle="--", label="Released weights (step 0)"))
     style.legend_below(fig, handles,
                        ncol=3)
+    return fig
+
+
+def checkpoint_changes(track, backbone):
+    """Benchmark trajectories as differences from the released model on the same datasets."""
+    from src.visualize.evidence_plots import linear_width, symlog_axis
+
+    metric = "roc_auc" if track == "pd" else "r2"
+    scores = {}
+    for domain in ("credit", "ood"):
+        frame = results.complete_scores(results.benchmark_frames(track, 2, domain=domain), metric, experiment=2)
+        frame = frame if frame.empty else frame[frame.architecture.eq(backbone)]
+        released = results.released_score(track, backbone, domain, metric)
+        if frame.empty or released is None:
+            return campaign.availability("Changes from release require complete checkpoint and released-model "
+                                         "benchmarks on credit and out-of-domain data.")
+        columns = ["mean", "minimum", "maximum"]
+        scores[domain] = frame.assign(**{c: frame[c] - released for c in columns})
+    style.apply()
+    fig, axes = plt.subplots(2, 2, sharey="col", figsize=style.grid_figsize(2, 2, panel_ratio=.78))
+    for i, row in enumerate(axes):
+        for (domain, frame), ax in zip(scores.items(), row):
+            for fraction in (0, .25, .5, 1):
+                part = frame[frame.lr_index.eq(i) & frame.mixture.eq(fraction)]
+                part = part.set_index("checkpoint_step").reindex(MILESTONES)
+                color = style.credit_fraction_colour(fraction)
+                ax.plot(part.index, part["mean"], color=color, marker=style.credit_fraction_marker(fraction),
+                        linestyle=style.credit_fraction_line(fraction))
+                ax.fill_between(part.index, part.minimum, part.maximum, color=color, alpha=.12)
+            ax.axhline(0, color=style.REFERENCE, linestyle="--")
+            ax.set(title=("Credit" if domain == "credit" else "Outside credit") + f" · LR {RATES[backbone][i]:g}",
+                   xlabel="Optimizer updates", xscale="log")
+            ax.set_xticks(MILESTONES, [f"{s:,}" for s in MILESTONES])
+            ax.xaxis.set_minor_locator(NullLocator())
+        row[0].set_ylabel(f"Δ {style.metric_label(metric)}")
+    # A few collapsed runs would otherwise flatten every other out-of-domain curve.
+    extent = scores["ood"][["minimum", "maximum"]]
+    width = linear_width(scores["ood"]["mean"], extent)
+    if width is not None:
+        for ax in axes[:, 1]:
+            symlog_axis(ax, width, axis="y")
+            ax.set_ylabel(f"symlog, linear to ±{width:g}")
+    finish_checkpoints(axes, MILESTONES)
+    fig.suptitle(f"{BACKBONES[backbone]} · change from released weights")
+    style.legend_below(fig, [Line2D([], [], color=style.credit_fraction_colour(f), marker=style.credit_fraction_marker(f),
+                                    linestyle=style.credit_fraction_line(f), label=style.prior_mix_label(f))
+                             for f in (0, .25, .5, 1)]
+                       + [Line2D([], [], color=style.REFERENCE, linestyle="--", label="released weights")], ncol=3)
     return fig
 
 
@@ -418,6 +513,97 @@ def retention_ready(track, backbone, *, metric=None):
     return True
 
 
+def retention_coverage_map(coverage):
+    """Scored new checkpoints per task, backbone and update; gaps are missing evaluations."""
+    style.apply()
+    fig, ax = plt.subplots(figsize=style.row_figsize(len(coverage), per_row=.33, base=.95))
+    counts = coverage[list(MILESTONES)].to_numpy(dtype=float)
+    planned = coverage["Planned per update"].to_numpy(dtype=float)
+    shares = counts / planned[:, None]
+    ax.imshow(shares, cmap=style.CMAP_SEQ, vmin=0, vmax=1, aspect="auto")
+    for (i, j), share in np.ndenumerate(shares):
+        ax.text(j, i, f"{int(counts[i, j])}/{int(planned[i])}", ha="center", va="center",
+                fontsize=style.PANEL_TEXT, color=style.LIGHT_INK if share < .5 else style.INK)
+    ax.set_xticks(range(len(MILESTONES)), [f"{s:,}" for s in MILESTONES])
+    ax.set_yticks(range(len(coverage)), [f"{t} · {b}" for t, b in zip(coverage.Task, coverage.Backbone)])
+    ax.set(xlabel="Optimizer updates", title="Checkpoints scored on credit and OOD")
+    ax.grid(False)
+    return fig
+
+
+def _released_cells(track, backbone, domain):
+    """The released model's validated folds on the datasets used by the continuation runs."""
+    model = "tabiclv2" if backbone == "tabicl" else "tabpfn3"
+    if domain == "credit":
+        cfg = load(paths.config_path(f"Exp2_{track.upper()}"), allow_placeholders=True)
+        datasets = cfg["eval"]["dev_datasets"] + cfg["eval"]["holdout_datasets"]
+        path = paths.benchmark_dir(paths.REFERENCE, track) / f"results_reference_{track}_{model}.csv"
+    else:
+        from src.eval.ood import list_ood_datasets
+        datasets = [d.name for d in list_ood_datasets("classification" if track == "pd" else "regression")]
+        path = paths.benchmark_dir(paths.REFERENCE, "ood") / f"ood_results_reference_{track}_{model}.csv"
+    return results.read_cells(path, datasets, identity=model) if datasets else None
+
+
+def released_retention(track, backbone):
+    """Final change from released weights for both full-CPT rates and all six recipes.
+
+    Returns {domain: (cells, effects)}, or an empty dict unless every recipe has both seeds
+    and complete folds in both domains.
+    """
+    from src.eval.comparisons import paired_prior_effects
+
+    metric = "roc_auc" if track == "pd" else "r2"
+    model = "tabiclv2" if backbone == "tabicl" else "tabpfn3"
+    output = {}
+    for domain in ("credit", "ood"):
+        frame = results.benchmark_frames(track, 3, domain=domain, final_only=True)
+        frame = frame if frame.empty else frame[frame.architecture.eq(backbone)]
+        if results.paired_retention(frame, metric).empty:
+            return {}
+        released = _released_cells(track, backbone, domain)
+        if released is None:
+            return {}
+        own = frame.assign(info_run_name=[f"exp3_{m}__s{s}" for m, s in zip(frame.treatment, frame.training_seed)])
+        cells = pd.concat([own, released.assign(info_run_name="")], ignore_index=True)
+        effects = paired_prior_effects(cells, metric, pairs={f"exp3_{m}": model for m in METHODS})
+        output[domain] = (cells, effects.set_index("configuration").loc[[f"exp3_{m}" for m in METHODS]].reset_index())
+    return output
+
+
+def retention_from_released(track, backbone):
+    """Adaptation and retention against the starting model, including both full-CPT rates."""
+    from src.visualize.paper_plots import seed_differences
+
+    measured = released_retention(track, backbone)
+    if not measured:
+        return campaign.availability("Changes from release need all recipes, both seeds and complete credit/OOD folds.")
+    metric = "roc_auc" if track == "pd" else "r2"
+    style.apply()
+    fig, axes = plt.subplots(1, 2, sharey=True, figsize=style.row_figsize(len(METHODS), per_row=.29, base=1.4))
+    for (domain, (cells, effects)), ax in zip(measured.items(), axes):
+        for i, (method, row) in enumerate(zip(METHODS, effects.itertuples())):
+            color = style.METHOD_COLORS[method]
+            ax.plot([row.ci_low, row.ci_high], [i, i], color=color, linewidth=style.EFFECT_LINE)
+            ax.scatter(row.mean_difference, i, color=color, s=style.EFFECT_POINT, zorder=4)
+            for j, (seed, value) in enumerate(seed_differences(cells, row.configuration, row.control, metric)):
+                ax.scatter(value, i + (j - .5) * .44, color=style.MUTED, marker=style.SEED_MARKERS[seed],
+                           s=style.SEED_POINT * .7, zorder=3)
+        ax.axvline(0, color=style.REFERENCE, linestyle="--")
+        ax.xaxis.set_major_locator(MaxNLocator(nbins=4))
+        ax.set(title=("Credit" if domain == "credit" else "Outside credit") + f", n={int(effects.datasets.iloc[0])}",
+               xlabel=f"Δ {style.metric_label(metric)}, higher is better")
+    axes[0].set_yticks(range(len(METHODS)), [
+        f"Full CPT · LR {RATES[backbone][int(m == 'full_wd_lower')]:g}" if m in {"full_wd", "full_wd_lower"}
+        else METHODS[m] for m in METHODS])
+    axes[0].set_ylim(len(METHODS) - .5, -.5)
+    fig.suptitle(f"{track.upper()} · {BACKBONES[backbone]} · change from released weights")
+    style.legend_below(fig, [Line2D([], [], color=style.INK, marker="o", label="mean, 95% dataset interval")]
+                       + [Line2D([], [], color=style.MUTED, linestyle="none", marker=style.SEED_MARKERS[s],
+                                 label=f"seed {s}") for s in SEEDS], ncol=3)
+    return fig
+
+
 def retention_effects(track, backbone, *, metric=None):
     from src.visualize.paper_plots import seed_differences
 
@@ -447,11 +633,14 @@ def retention_effects(track, backbone, *, metric=None):
             ax.scatter(row.mean_difference, i, color=style.METHOD_COLORS[method],
                        marker=style.METHOD_MARKERS[method], s=style.EFFECT_POINT, zorder=4)
             for j, (seed, value) in enumerate(seed_differences(raw[domain], f"exp3_{method}", pairs[f"exp3_{method}"], metric)):
-                ax.scatter(value, i + (j - .5) * .28, color=style.MUTED,
+                ax.scatter(value, i + (j - .5) * .52, color=style.MUTED,
                            marker=style.SEED_MARKERS[seed], s=style.SEED_POINT, zorder=3)
         ax.axvline(0, color=style.MUTED, linestyle=":")
         ax.set(title="Credit benchmark" if domain == "credit" else "Native OOD",
                xlabel=f"Δ {style.metric_label(metric)} · " + ("primary contrasts" if panel < 2 else "vs lower-rate full CPT"))
+        ax.xaxis.set_major_locator(MaxNLocator(nbins=4))
+        # Keep small ROC-AUC deltas explicit beside the learning-rate label.
+        ax.ticklabel_format(axis="x", style="plain", useOffset=False)
         labels = [METHODS[m] for m in methods]
         if panel < 2:
             labels[1] = "L2-SP vs no decay"
@@ -506,6 +695,10 @@ def results_summary(track, *, ood_case_summary=None):
             table = pd.DataFrame() if credit is None else paper._table(credit, metric, track, reference=reference)
             lines.append(style.metric_label(metric) + ": " + ("not completely benchmarked" if table.empty
                                                                 else "\n" + table.to_string(index=False)))
+    from src.visualize.evidence_plots import dataset_table, ood_spread_table
+    if credit is not None:
+        lines.append(f"Dataset-level change in {style.metric_label(metrics[0])} from matched 0% continuation:\n" +
+                     dataset_table(track, "exp2").T.to_string())
     lines += ["\nC · CHECKPOINT TRAJECTORIES", checkpoint_summary(track),
               "\nD · NATIVE OOD", f"Complete final OOD table available: {paper.ood_ready(track, 'exp2')}."]
     from src.eval import analysis
@@ -514,6 +707,12 @@ def results_summary(track, *, ood_case_summary=None):
         table = pd.DataFrame() if ood is None else paper._table(ood, metric, track)
         lines.append(style.metric_label(metric) + ": " + ("not completely benchmarked" if table.empty
                                                             else "\n" + table.to_string(index=False)))
+    if ood is not None:
+        metric = "roc_auc" if track == "pd" else "r2"
+        lines.append(f"{style.metric_label(metric)} change from released weights:\n" +
+                     paper._table(ood, metric, track, reference=True).to_string(index=False))
+        lines.append(f"Spread of the {style.metric_label(metric)} change from released weights over OOD datasets:\n" +
+                     ood_spread_table(track).to_string(index=False, float_format="{:.5g}".format))
     if track == "lgd":
         if ood_case_summary is not None and not ood_case_summary.empty:
             lines.append("Post-hoc video_transcoding diagnostic, 100% credit TabPFN-3. "
@@ -557,6 +756,7 @@ def retention_summary(coverage=None):
                      coverage.to_string(index=False))
     trajectories = []
     for track in ("pd", "lgd"):
+        comparisons = {b: released_retention(track, b) for b in BACKBONES}
         for domain in ("credit", "ood"):
             frame = results.benchmark_frames(track, 3, domain=domain)
             for backbone in BACKBONES:
@@ -569,6 +769,9 @@ def retention_summary(coverage=None):
                 name = f"{track.upper()} / {BACKBONES[backbone]} / {domain}"
                 lines.append(name + ": " + ("final paired results not complete" if effects.empty
                                            else "\n" + effects.to_string(index=False)))
+                released = comparisons[backbone].get(domain)
+                if released is not None:
+                    lines.append(name + " versus released weights:\n" + released[1].to_string(index=False))
                 trajectories.append(name + ": " + ("no complete two-seed checkpoint groups" if scores.empty
                                     else "\n" + scores.to_string(index=False)))
     lines += ["D · ADAPTATION TRAJECTORIES", f"{len(MILESTONES)} retained checkpoints; incomplete seed/fold groups are withheld.",

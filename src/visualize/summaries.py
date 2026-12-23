@@ -12,14 +12,13 @@ printing keeps it testable, and lets a caller write it to `results/` if they wan
 
 from __future__ import annotations
 
-from src.visualize.draw import minority_share
-
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
 from src.utils.target_stats import target_stats
+from src.visualize.draw import minority_share
 
 
 def _rule(title: str, width: int = 78) -> str:
@@ -454,7 +453,7 @@ def prior_story_summary(loaded, task, *, source, scores, exposure_frame=None):
     return "\n".join(lines)
 
 
-def load_real_datasets(task: str, max_rows: int = 20_000) -> dict[str, Any]:
+def load_real_datasets(task: str, max_rows: int = 20_000, *, matrix_only: bool = False) -> dict[str, Any]:
     """The real credit datasets for a task, as loaded objects. `{}` if none are on this machine.
 
     Capped rows because these feed histograms and a quick ExtraTrees, not a training run — a
@@ -463,11 +462,14 @@ def load_real_datasets(task: str, max_rows: int = 20_000) -> dict[str, Any]:
     Absent caches allow a prior-only view. A failed read must not silently change the panel.
     """
     from src.data.loaders import list_datasets
-    from src.visualize.plot_data import load_plot_data
+    from src.visualize.plot_data import load_plot_data, load_plot_matrix
 
     out: dict[str, Any] = {}
     for name in list_datasets(task):
         try:
+            if matrix_only:
+                out[name] = load_plot_matrix(task, name, max_rows=max_rows)
+                continue
             ds = load_plot_data(task, name)
         except FileNotFoundError:
             continue
@@ -526,6 +528,7 @@ def real_difficulty(task: str, real: dict[str, Any]) -> dict[str, float]:
     scores: dict[str, float] = {}
     for name, ds in real.items():
         from types import SimpleNamespace
+
         from src.eval.feature_policy import prediction_features
         X, cats, _ = prediction_features(task, name, np.asarray(ds.X),
                                          getattr(ds, "cat_indices", []), getattr(ds, "feature_names", None))

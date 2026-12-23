@@ -76,20 +76,27 @@ def illustrative_variants(config_path, *, n=500, seed=0):
     return loaded, "fresh live unfiltered diagnostic; binary PD / raw credit LGD"
 
 
-def binary_exposure_table(variants):
-    """One vote per synthetic table, never pooled rows or label orientation."""
+def _minority_shares(tasks):
+    minority = []
+    for task in tasks:
+        _, counts = np.unique(np.asarray(task.y), return_counts=True)
+        if len(counts) != 2:
+            raise ValueError("Binary exposure requires exactly two classes per table")
+        minority.append(counts.min() / counts.sum())
+    if not minority:
+        raise ValueError("Binary exposure requires sampled tables")
+    return minority
+
+
+def binary_exposure_table(variants, real=None):
+    """One vote per table, never pooled rows or label orientation."""
     rows = []
-    for source, tasks in variants.items():
-        minority = []
-        for task in tasks:
-            _, counts = np.unique(task.y.numpy(), return_counts=True)
-            if len(counts) != 2:
-                raise ValueError("Binary exposure requires exactly two classes per table")
-            minority.append(counts.min() / counts.sum())
-        if not minority:
-            raise ValueError("Binary exposure requires sampled tables")
+    groups = dict(variants, **({"benchmark": list(real.values())} if real else {}))
+    for source, tasks in groups.items():
+        minority = _minority_shares(tasks)
         q = np.quantile(minority, [.1, .5, .9])
-        rows.append({"Generator": "Generic (binary diagnostic)" if source == "original" else "Credit",
+        rows.append({"Generator": {"original": "Generic (binary diagnostic)",
+                                   "benchmark": "PD benchmark"}.get(source, "Credit"),
                      "Tables": len(minority), "Minority share P10": q[0],
                      "Minority share median": q[1], "Minority share P90": q[2],
                      "Share of tables below 10% minority": np.mean(np.array(minority) < .1)})
@@ -141,6 +148,25 @@ def _ecdf(ax, values, *, label, color, linestyle="-", marker=None):
         ax.step(values, np.arange(1, len(values)+1)/len(values), where="post",
                 color=color, linestyle=linestyle, label=label, marker=marker,
                 markevery=max(1, len(values)//6), markersize=style.FRONTIER_MARKER)
+
+
+def imbalance_vs_benchmark(variants, real):
+    """Minority shares of both generators beside the benchmark tables, one vote per table."""
+    style.apply()
+    fig, ax = plt.subplots(figsize=style.figsize(style.WIDTH_FULL, .5))
+    groups = [(style.variant_label(name), tasks, style.variant_colour(name), style.SOURCE_LINES[i], style.SOURCE_MARKERS[i])
+              for i, (name, tasks) in enumerate(variants.items())]
+    if real:
+        groups.append(("PD benchmark", list(real.values()), style.REAL, "-.", "^"))
+    for name, tasks, color, line, marker in groups:
+        shares = _minority_shares(tasks)
+        _ecdf(ax, shares, color=color, linestyle=line, marker=marker,
+              label=f"{name}: {len(shares)} tables, median {np.median(shares):.1%}")
+    ax.set(xlabel="Minority-class share per binary table", ylabel="Cumulative share of tables", xlim=(0, .5))
+    ax.xaxis.set_major_formatter(PercentFormatter(1))
+    ax.yaxis.set_major_formatter(PercentFormatter(1))
+    style.legend_below(fig, ncol=2)
+    return fig
 
 
 def class_exposure(frame):
@@ -221,6 +247,18 @@ def feature_exposure(frame):
     axes[1].xaxis.set_major_formatter(PercentFormatter(1))
     style.legend_below(fig, ncol=2)
     return fig
+
+
+def feature_exposure_table(frame):
+    """Median and middle 80% of table width and low-cardinality share per mixture."""
+    rows = []
+    for mixture, part in frame[frame.accepted].groupby("mixture"):
+        row = {"Mixture": style.prior_mix_label(mixture), "Tables": len(part)}
+        for column, name in (("features", "Features"), ("low_cardinality_share", "Low-cardinality share")):
+            low, middle, high = part[column].quantile([.1, .5, .9])
+            row.update({f"{name} P10": low, f"{name} median": middle, f"{name} P90": high})
+        rows.append(row)
+    return pd.DataFrame(rows).round(3)
 
 
 def summary(frame):

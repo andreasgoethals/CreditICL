@@ -29,6 +29,24 @@ def test_plot_data_matches_training_cache_across_batches(tmp_path, monkeypatch):
     assert actual.cat_indices == expected.cat_indices
     assert actual.feature_names == expected.feature_names
 
+    matrix = plot_data.load_plot_matrix("pd", "fixture")
+    for field in ("X", "y", "groups"):
+        np.testing.assert_array_equal(getattr(matrix, field), getattr(expected, field), strict=True)
+    assert matrix.cat_indices == expected.cat_indices
+    assert matrix.feature_names == expected.feature_names
+    assert (matrix.n_rows, matrix.n_features) == (expected.n_rows, expected.n_features)
+    assert data_plots._missing_share(matrix.X) == np.isnan(expected.X).mean()
+    assert not hasattr(matrix, "frame")
+
+    sample = plot_data.load_plot_matrix("pd", "fixture", max_rows=2)
+    reference = summaries._cap_rows(expected, 2)
+    np.testing.assert_array_equal(sample.X, reference.X, strict=True)
+    np.testing.assert_array_equal(sample.y, reference.y, strict=True)
+    indices = np.sort(np.random.default_rng(0).choice(4, size=2, replace=False))
+    np.testing.assert_array_equal(sample.groups, expected.groups[indices])
+    assert sample.feature_names == expected.feature_names
+    assert sample.cat_indices == expected.cat_indices
+
 
 def test_allocation_failure_cannot_silently_change_the_panel(monkeypatch):
     from src.data import loaders
