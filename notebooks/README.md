@@ -99,6 +99,8 @@ Changing this value changes the synthetic sample. The prior notebooks reuse the
 first 120 matching single-stream draws from each fresh illustration. Within a fresh
 kernel, repeated checkpoint plots read each verified analysis panel once. Keep
 that view immutable for the entire run. Live training results bypass this cache.
+After a successful run, close the kernels and [release the working copy](../documentation/RESULTS.md#release-the-working-copy).
+The inline figures remain visible without the extracted files.
 
 Each notebook executes in a fresh kernel and ends with a printed summary in section order.
 A successful local run saves the full results, including inline figures, in the same

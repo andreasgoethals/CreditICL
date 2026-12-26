@@ -54,6 +54,7 @@ def test_nested_environments_match_checkout_key(project, monkeypatch, linked):
     assert paths.work_dir() == nested and not nested.exists()
     env = dev.environment()
     assert Path(env["UV_PROJECT_ENVIRONMENT"]) == nested / ".venv"
+    assert Path(env["PAPER_BUILD_DIR"]) == nested / "build/paper"
     assert Path(env["UV_CACHE_DIR"]) == work.parent / "_Shared" / "Package Cache" / "uv"
     assert env["UV_LINK_MODE"] == "copy"
     assert Path((nested / ".project-root").read_text().strip()) == repo
@@ -88,6 +89,7 @@ def test_managed_run_owns_temp_but_never_the_environment(project, monkeypatch):
     for name in ("TEMP", "TMP", "TMPDIR"):
         assert Path(env[name]) == scratch
     assert Path(env["JUPYTER_RUNTIME_DIR"]) == scratch / "jupyter"
+    assert Path(env["PAPER_BUILD_DIR"]) == scratch / "build/paper"
     assert Path(env["UV_PROJECT_ENVIRONMENT"]) == work / ".venv"
     monkeypatch.setenv("PROJECT_RUN_DIR", str(work / "recovery"))
     with pytest.raises(ValueError, match="scratch"):

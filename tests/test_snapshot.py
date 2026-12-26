@@ -47,6 +47,82 @@ def test_round_trip_and_repeatable_content(tmp_path):
         assert path.read_bytes() == (second / path.name).read_bytes()
 
 
+@pytest.fixture
+def prepared(tmp_path, monkeypatch):
+    monkeypatch.setattr(snapshot, "work_dir", lambda **kwargs: tmp_path / "work")
+    monkeypatch.delenv("CREDITICL_ANALYSIS_VIEW", raising=False)
+    batch = tmp_path / "batch"
+    snapshot.publish(fixture(tmp_path), batch, revision="test")
+    return batch, snapshot.prepare(batch, "v1")
+
+
+def test_discard_and_regenerate_view(prepared, monkeypatch):
+    batch, root = prepared
+    with monkeypatch.context() as patch:
+        patch.setenv("CREDITICL_ANALYSIS_VIEW", "v1")
+        with pytest.raises(ValueError, match="Deselect"):
+            snapshot.discard(batch, "v1")
+    before = {p.name: snapshot.digest(p) for p in batch.iterdir()}
+    contents = {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+    snapshot.discard(batch, "v1")
+    assert not root.exists()
+    assert {p.name: snapshot.digest(p) for p in batch.iterdir()} == before
+    assert snapshot.prepare(batch, "v1") == root
+    assert contents == {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+
+
+@pytest.mark.parametrize("damage", ["extra", "empty", "marker", "modified", "missing", "archive", "link"])
+def test_discard_checks_everything_before_deletion(prepared, damage):
+    batch, root = prepared
+    log = root / "experiment_1/logs/failed.log"
+    if damage == "extra":
+        (log.parent / "notes.txt").write_text("keep")
+    elif damage == "empty":
+        (root / "extra").mkdir()
+    elif damage == "marker":
+        (root / ".verified.json").write_text("{}")
+    elif damage == "modified":
+        log.write_bytes(b"x" * log.stat().st_size)
+    elif damage == "missing":
+        log.unlink()
+    elif damage == "archive":
+        (batch / "evidence.zip").write_bytes(b"broken")
+    elif damage == "link":
+        (root.parent / "other").hardlink_to(log)
+    before = list(root.rglob("*"))
+    with pytest.raises((ValueError, FileNotFoundError)):
+        snapshot.discard(batch, "v1")
+    assert sorted(root.rglob("*")) == sorted(before)
+
+
+@pytest.mark.parametrize("collision", [False, True])
+def test_restore_retries_sharing_locks_without_overwriting(tmp_path, monkeypatch, collision):
+    batch, target = tmp_path / "batch", tmp_path / "restore"
+    snapshot.publish(fixture(tmp_path), batch, revision="test")
+    rename = Path.rename
+    calls = []
+
+    def interrupted(stage, destination):
+        calls.append(destination)
+        if len(calls) == 1:
+            if collision:
+                destination.mkdir()
+            error = PermissionError("locked")
+            error.winerror = 5
+            raise error
+        return rename(stage, destination)
+
+    monkeypatch.setattr(Path, "rename", interrupted)
+    if collision:
+        with pytest.raises(FileExistsError):
+            snapshot.verify(batch, target)
+        assert not list(target.iterdir())
+        assert calls == [target]
+    else:
+        assert snapshot.verify(batch, target) == snapshot.inventory(target)
+        assert calls == [target, target]
+
+
 def test_interrupted_writer_keeps_readers_on_complete_version(tmp_path, monkeypatch):
     source = fixture(tmp_path)
     old = tmp_path / "v1"

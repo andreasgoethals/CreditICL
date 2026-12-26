@@ -5,8 +5,10 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import shutil
 import tempfile
+import time
 import zipfile
 from pathlib import Path
 
@@ -59,6 +61,20 @@ def verify(batch: Path, destination: Path | None = None) -> list[dict]:
     return _restore(batch, destination, mark=False)
 
 
+def _finish_stage(stage: Path, destination: Path) -> None:
+    """Retry brief Windows sharing locks while preserving the fresh-target rule."""
+    for attempt in range(5):
+        if destination.exists():
+            raise FileExistsError(destination)
+        try:
+            stage.rename(destination)
+            return
+        except PermissionError as exc:
+            if getattr(exc, "winerror", None) not in (5, 32, 33) or attempt == 4:
+                raise
+            time.sleep(0.05 * 2**attempt)
+
+
 def _restore(batch: Path, destination: Path | None, *, mark: bool) -> list[dict]:
     reject_links(batch)
     if destination is None:
@@ -80,9 +96,7 @@ def _restore(batch: Path, destination: Path | None, *, mark: bool) -> list[dict]
         marker = {"index_sha256": before, "files": len(rows)}
         with (stage / ".verified.json").open("x", encoding="utf-8") as handle:
             json.dump(marker, handle)
-    if destination.exists():
-        raise FileExistsError(destination)
-    stage.rename(destination)
+    _finish_stage(stage, destination)
     return rows
 
 
@@ -167,7 +181,7 @@ def _publish(rows, read, batch, revision, confirm):
     confirm()
     if verify(stage) != rows:
         raise ValueError("Source changed during publication")
-    stage.rename(batch)
+    _finish_stage(stage, batch)
 
 
 def prepare(batch: Path, version: str) -> Path:
@@ -179,6 +193,49 @@ def prepare(batch: Path, version: str) -> Path:
     return destination
 
 
+def discard(batch: Path, version: str) -> None:
+    """Remove only an idle, unchanged local view with a fully verified source."""
+    if "/" in version:
+        raise ValueError("Use a single version identifier")
+    root = checked_child(work_dir(), "analysis", version)
+    active = os.environ.get("CREDITICL_ANALYSIS_VIEW")
+    if active and root == root.parent / active:
+        raise ValueError("Deselect the analysis view before cleanup")
+    marker = root / ".verified.json"
+    reject_links(marker)
+    index = batch / INDEX
+    reject_links(index)
+    expected = digest(index)
+    rows = verify(batch)
+    if json.loads(marker.read_text("utf-8")) != {"index_sha256": expected, "files": len(rows)}:
+        raise ValueError("Analysis view does not match this snapshot")
+
+    # Never recursively delete an analysis tree. Validate the entire inventory
+    # before unlinking anything, and leave anything added during cleanup alone.
+    files = {root / row["path"]: row["sha256"] for row in rows}
+    folders = {parent for path in files for parent in path.parents if parent.is_relative_to(root)}
+    pending = [root]
+    while pending:
+        for path in pending.pop().iterdir():
+            reject_links(path)
+            if path in folders and path.is_dir():
+                pending.append(path)
+            elif path != marker and path not in files:
+                raise ValueError(f"Unexpected analysis entry: {path}")
+            elif not path.is_file() or path.stat().st_nlink != 1:
+                raise ValueError(f"Unsafe analysis file: {path}")
+    for path, checksum in files.items():
+        if digest(path) != checksum:
+            raise ValueError(f"Modified analysis file: {path}")
+    if digest(index) != expected:
+        raise ValueError("Index changed during cleanup")
+    marker.unlink()
+    for path in files:
+        path.unlink()
+    for folder in sorted(folders, key=lambda p: len(p.parts), reverse=True):
+        folder.rmdir()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(dest="action", required=True)
@@ -188,10 +245,15 @@ def main() -> None:
     for command in (pack, modes.add_parser("verify"), modes.add_parser("restore")):
         command.add_argument("batch", type=Path)
     modes.choices["restore"].add_argument("destination", type=Path)
-    view = modes.add_parser("prepare")
-    view.add_argument("batch", type=Path)
-    view.add_argument("version")
+    for action in ("prepare", "discard"):
+        view = modes.add_parser(action)
+        view.add_argument("batch", type=Path)
+        view.add_argument("version")
     args = parser.parse_args()
+    if args.action == "discard":
+        discard(args.batch, args.version)
+        print(f"Removed verified analysis view {args.version}")
+        return
     if args.action == "prepare":
         print(prepare(args.batch, args.version))
         return

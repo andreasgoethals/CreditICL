@@ -54,6 +54,7 @@ def locations():
     """Inspect routes without creating work, caches or a virtual environment."""
     work = paths.work_dir()
     routes = {key: paths.checked_child(work, name) for key, name in WORK_PATHS.items()}
+    build_root = work
     if run_dir := os.environ.get("PROJECT_RUN_DIR"):
         scratch = Path(run_dir)
         paths.reject_links(scratch)
@@ -70,6 +71,8 @@ def locations():
             raise ValueError("Invalid managed project scratch or checkout.")
         routes.update(TEMP=scratch, TMP=scratch, TMPDIR=scratch,
                       JUPYTER_RUNTIME_DIR=paths.checked_child(scratch, "jupyter"))
+        build_root = scratch
+    routes["PAPER_BUILD_DIR"] = paths.checked_child(build_root, "build/paper")
     routes["UV_CACHE_DIR"] = paths.uv_cache_dir(work)
     routes["PROJECT_WORK_DIR"] = work
     return routes

@@ -17,7 +17,28 @@ python -m src.utils.snapshot prepare output/snapshots/v1 v1
 $env:CREDITICL_ANALYSIS_VIEW = 'v1'
 ~~~
 
-The last two steps create and select a fresh external analysis directory for consumers that expect files. Prepare once, then set the variable in each new notebook session. Keep this directory private and separate from training and validation. Clear the variable before starting a new campaign. To check a recovery copy, use `python -m src.utils.snapshot restore output/snapshots/v1 fresh-destination`. Existing destinations are refused. A failed stage is never published. Inspect failed stages before retrying into a fresh path.
+The last two steps create and select a private working directory for readers that expect files.
+Viewing the published notebooks needs no extraction. For a rerun, prepare the view on demand
+and keep it unchanged until the last reader finishes. Use the same version throughout.
+For the published analysis, use the existing `output/snapshots/20261130-v1` batch and
+`20261130-v1` view name throughout. Skip publication when reading an existing batch.
+Keep training and validation separate.
+
+### Release the working copy
+
+After a successful run, close all kernels and other readers. With exclusive access, clear the
+selection and discard the view using the same snapshot and version.
+
+~~~powershell
+Remove-Item Env:CREDITICL_ANALYSIS_VIEW
+python -m src.utils.snapshot discard output/snapshots/v1 v1
+~~~
+
+Discard verifies both archives, the marker, the file list and all checksums before removal.
+It refuses a view selected in the current environment. It cannot detect other sessions.
+Investigate any mismatch or failed run before cleanup. Keep the compact batch for the next
+`prepare`. To test independent recovery use `python -m src.utils.snapshot restore output/snapshots/v1 fresh-destination`.
+Existing destinations are refused. A failed stage is never published.
 
 ## What establishes completion?
 
