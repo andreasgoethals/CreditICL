@@ -26,6 +26,13 @@ if [[ -n "${VSC_DATA:-}" && "${CREDITICL_LEGACY_RUNTIME:-0}" != 1 ]]; then
     return 0 2>/dev/null || exit 0
 fi
 
+# Only the explicit legacy path imports scientific packages on the host.
+if [[ -n "${VSC_DATA:-}" ]]; then
+    source "$VSC_DATA/CreditICL/scripts/slurm/_job_cache.sh" || return 1
+    crediticl_cache_root=$(crediticl_private_scratch) || return 1
+    crediticl_route_caches || return 1
+fi
+
 _verify_job_environment() {
     # Login shells must still activate an old environment so it can be repaired.
     # Every job, including preprocessing, checks it; jobs never install packages.
@@ -77,6 +84,7 @@ if [[ -n "${_PROJECT_VENV}" && -x "${_PROJECT_VENV}/bin/python" ]]; then
     fi
     # shellcheck disable=SC1091
     source "${_PROJECT_VENV}/bin/activate"
+    if [[ -n "${VSC_DATA:-}" ]]; then crediticl_route_caches || return 1; fi
     hash -r 2>/dev/null || true
     echo "  [activate] project venv: $(command -v python) ($(python -V 2>&1))" >&2
     _missing=""
@@ -152,6 +160,7 @@ _prepend_conda_bin() {
 }
 
 _env_is_healthy() {
+    if [[ -n "${VSC_DATA:-}" ]]; then crediticl_route_caches || return 1; fi
     # `conda activate` can "succeed" on an empty env, whose bin/ contributes
     # nothing and where `python` silently falls through to /bin/python. So check
     # that the interpreter really lives in the env AND that the deps import.

@@ -13,9 +13,12 @@ set -euo pipefail
 [[ $# == 5 ]] || exit 2
 build=$1; work=$2; source_env=$3; base=$4; image=$5
 [[ ! -e "$image" && "$image" == /lustre1/project/stg_00211/CreditICL/runtimes/*.sif ]] || exit 2
+source "${VSC_DATA:?}/CreditICL/scripts/slurm/_job_cache.sh"
+crediticl_cache_root=$(crediticl_private_scratch)
+crediticl_route_caches
 module load Python/3.12.3-GCCcore-13.3.0
-export APPTAINER_TMPDIR="${VSC_SCRATCH_NODE:?}/crediticl-build-${SLURM_JOB_ID}"
-export APPTAINER_CACHEDIR="$work/apptainer-cache"
+crediticl_route_caches
+crediticl_cache_command
 mkdir -p "$build" "$work/compat" "$APPTAINER_TMPDIR" "$APPTAINER_CACHEDIR" "$(dirname "$image")"
 trap 'rc=$?; printf "exit=%s\n" "$rc" > "$build/status.txt"' EXIT
 if [[ ! -f "$work/snapshot/inventory.json" ]]; then
@@ -42,7 +45,7 @@ From: $work/python-base.sif
 %post
     export LD_LIBRARY_PATH=/opt/compat
     python -m venv /opt/venv
-    /opt/venv/bin/python -m pip install --no-index --no-deps /opt/artifacts/wheels/*.whl
+    /opt/venv/bin/python -m pip install --no-cache-dir --no-index --no-deps /opt/artifacts/wheels/*.whl
     /opt/venv/bin/python -c 'import json,pathlib; root=pathlib.Path("/opt/venv/lib/python3.12/site-packages"); origins=json.loads(pathlib.Path("/opt/artifacts/origins.json").read_text()); [(root/name/"direct_url.json").write_text(json.dumps(value)) for name,value in origins.items()]'
     /opt/venv/bin/python -c 'import pathlib; root=pathlib.Path("/opt/venv/lib/python3.12/site-packages"); files=pathlib.Path("/opt/runtime-executables.txt").read_text().splitlines(); [p.chmod(p.stat().st_mode | 0o111) for f in files if (p:=root/f).is_file()]'
     cp /opt/artifacts/inventory.json /opt/runtime-inventory.json
@@ -56,6 +59,8 @@ apptainer build --mksquashfs-args '-processors 8' "$image.partial" "$build/image
 mv "$image.partial" "$image"
 sha256sum "$image" > "$build/image.sha256"
 cp "$work/snapshot/inventory.json" "$work/snapshot/origins.json" "$build/"
-apptainer exec --cleanenv "$image" python -m pip check
-apptainer exec --cleanenv "$image" python -c 'import torch,tabpfn,tabicl,numpy,scipy,sklearn,catboost; print("RUNTIME_IMPORTS_OK",torch.__version__)'
+check=(apptainer exec --cleanenv --bind "$crediticl_cache_root:$crediticl_cache_root:rw"
+       "$image" "${crediticl_command[@]}" /opt/venv/bin/python)
+"${check[@]}" -m pip check
+"${check[@]}" -c 'import torch,tabpfn,tabicl,numpy,scipy,sklearn,catboost; print("RUNTIME_IMPORTS_OK",torch.__version__)'
 printf 'IMAGE_BUILT_NOT_ACCEPTED\n' > "$build/built.txt"

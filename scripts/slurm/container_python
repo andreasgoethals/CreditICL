@@ -10,14 +10,15 @@ for inherited in ${!APPTAINERENV_@} ${!SINGULARITYENV_@}; do unset "$inherited";
 image=${CREDITICL_RUNTIME_IMAGE:?Activate the accepted PROJECT runtime first}
 repo=$(realpath "${VSC_DATA:?}/CreditICL")
 assets=${CREDITICL_PROJECT_ROOT:-${VSC_PROJECT_ROOT:-/lustre1/project/stg_00211}}/CreditICL
-work=${VSC_SCRATCH_NODE:-${VSC_SCRATCH_LUSTRE1:?}}/CreditICL/runtime-${SLURM_JOB_ID:-login}
-mkdir -p "$work/tmp" "$work/cache"
+source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/_job_cache.sh"
+crediticl_cache_root=$(crediticl_private_scratch)
+work=$crediticl_cache_root
+crediticl_route_caches
+crediticl_cache_command
 cp /etc/passwd "$work/passwd"
 if ! grep -q "^$(id -un):" "$work/passwd"; then getent passwd "$(id -u)" >> "$work/passwd"; fi
 cp /etc/group "$work/group"
 if ! grep -q "^$(id -gn):" "$work/group"; then getent group "$(id -g)" >> "$work/group"; fi
-export TMPDIR="$work/tmp" XDG_CACHE_HOME="$work/cache"
-export APPTAINER_CACHEDIR="$work/apptainer-cache" APPTAINER_TMPDIR="$work/tmp"
 export PYTHONNOUSERSITE=1
 # A submitting login node's config path may not exist on the allocated node.
 # Resolve the current host's configuration and bind its real directory too:
@@ -33,7 +34,7 @@ done
 if [[ -n "$_slurm_conf" ]]; then export SLURM_CONF="$_slurm_conf"; else unset SLURM_CONF; fi
 for name in CREDITICL_RUNTIME_IMAGE CREDITICL_EXPECTED_COMMIT CREDITICL_PROJECT_ROOT VSC_PROJECT_ROOT \
     VSC_DATA VSC_HOME VSC_SCRATCH VSC_SCRATCH_NODE VSC_SCRATCH_LUSTRE1 VSC_SCRATCH_GPFS1 \
-    TMPDIR XDG_CACHE_HOME USER CUDA_VISIBLE_DEVICES PYTHONHASHSEED PYTHONUNBUFFERED PYTHONIOENCODING \
+    USER CUDA_VISIBLE_DEVICES PYTHONHASHSEED PYTHONUNBUFFERED PYTHONIOENCODING \
     OMP_NUM_THREADS MKL_NUM_THREADS OPENBLAS_NUM_THREADS NUMEXPR_NUM_THREADS \
     PYTORCH_CUDA_ALLOC_CONF PYTORCH_ALLOC_CONF CREDITICL_DRAW_WORKERS \
     ${!SLURM_@} ${!CREDITICL_@}; do
@@ -42,9 +43,6 @@ done
 export APPTAINERENV_CREDITICL_IN_CONTAINER=1
 export APPTAINERENV_PYTHONNOUSERSITE=1
 export APPTAINERENV_PYTHONPATH="$repo"
-for cache in HF_HOME TORCH_HOME TRITON_CACHE_DIR TORCHINDUCTOR_CACHE_DIR NUMBA_CACHE_DIR MPLCONFIGDIR; do
-    export "APPTAINERENV_$cache=$work/cache/$cache"
-done
 export APPTAINERENV_LD_LIBRARY_PATH=/opt/compat:/lib64:/usr/lib64:/.singularity.d/libs
 _checkout_mode=ro
 _maintenance=${CREDITICL_MAINTENANCE:-0}
@@ -65,7 +63,13 @@ runner=(apptainer exec --cleanenv --pwd "$repo" --bind "$repo:$repo:$_checkout_m
     --bind "$repo/output:$repo/output:rw"
     --bind "$assets:$assets:rw" --bind "$work:$work:rw"
     --bind "$work/passwd:/etc/passwd:ro" --bind "$work/group:/etc/group:ro")
-for name in VSC_SCRATCH_NODE VSC_SCRATCH_LUSTRE1 VSC_SCRATCH_GPFS1; do
+# Only expose the node root when the scratch selection actually accepted it.
+if [[ -n "${VSC_SCRATCH_NODE:-}" && "$work/.." -ef "$VSC_SCRATCH_NODE" ]]; then
+    runner+=(--bind "$VSC_SCRATCH_NODE:$VSC_SCRATCH_NODE:rw")
+else
+    unset APPTAINERENV_VSC_SCRATCH_NODE
+fi
+for name in VSC_SCRATCH_LUSTRE1 VSC_SCRATCH_GPFS1; do
     [[ ! -v "$name" || ! -d "${!name}" ]] || runner+=(--bind "${!name}:${!name}:rw")
 done
 # Site clients stay host-managed. Bind their non-glibc shared libraries without
@@ -108,4 +112,21 @@ if [[ -x /usr/bin/sam-balance ]]; then
 fi
 # Unit tests write only their temporary output roots; these are inside the work bind.
 if [[ -n "${SLURM_JOB_GPUS:-}" || -n "${CUDA_VISIBLE_DEVICES:-}" ]]; then runner+=(--nv); fi
-exec "${runner[@]}" "${CREDITICL_EXEC_IMAGE:-$image}" /opt/venv/bin/python "$@"
+runner+=("$image" "${crediticl_command[@]}" /opt/venv/bin/python)
+if [[ -n "${APPTAINERENV_VSC_SCRATCH_NODE:-}" ]]; then
+    # Slurm clears job-local storage. Keep the original PID for checkpoint signals.
+    exec "${runner[@]}" "$@"
+fi
+# Native scratch also serves interactive sessions. Reap only this invocation.
+"${runner[@]}" "$@" <&0 &
+child=$!
+trap 'kill -USR1 "$child" 2>/dev/null || true' USR1
+trap 'kill -TERM "$child" 2>/dev/null || true' TERM
+while true; do
+    rc=0
+    wait "$child" || rc=$?
+    kill -0 "$child" 2>/dev/null || break
+done
+trap - USR1 TERM
+rm -rf -- "$work"
+exit "$rc"

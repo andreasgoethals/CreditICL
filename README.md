@@ -107,6 +107,16 @@ data, a verified [analysis snapshot](documentation/RESULTS.md), and the [noteboo
 Running the notebooks locally saves inline figures directly in the same files under `notebooks/`.
 PDF exports stay under `output/figures/`. Model weights stay on the cluster.
 
+## Slurm runtime caches
+
+The [container launcher](scripts/slurm/container_python) uses the verified PROJECT image.
+For each invocation it creates a private directory on `VSC_SCRATCH_NODE`, falling back
+to native `VSC_SCRATCH`. It checks the effective cache paths and write access inside
+Apptainer before starting Python. Missing or misdirected caches stop the launch.
+The [cache helper](scripts/slurm/_job_cache.sh) lists the managed variables.
+Stage inputs, weights and resume state separately. The scratch fallback applies only
+to disposable caches. It does not relax the trainer's storage requirements.
+
 ## Code and references
 
 The [experiment configs](config/) and [design resolver](src/experiments/design.py) define the grid.
