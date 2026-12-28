@@ -33,11 +33,33 @@ def project(tmp_path, monkeypatch):
 def test_local_env_files_stay_private_and_examples_trackable(tmp_path):
     subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     (tmp_path / ".gitignore").write_bytes((paths.REPO_ROOT / ".gitignore").read_bytes())
-    for name in (".env", ".env.local", ".env.production", "src/.env.development.local",
-                 ".env.example", ".env.sample", ".env.production.example", "src/.env.template"):
-        result = subprocess.run(["git", "-c", "core.excludesFile=", "check-ignore", "--no-index", "-q", name],
-                                cwd=tmp_path)
-        assert result.returncode == int(name.endswith((".example", ".sample", ".template"))), name
+    private = {
+        ".env", ".env.local", ".env.production", "src/.env.development.local",
+        ".netrc", "_netrc", ".pypirc", ".git-credentials", "local/.secrets/key",
+        "local/credentials.json", "secrets.toml", "secrets.yaml", "private.key", "private.pem",
+        ".cache/tabpfn/auth_token", "local/.tabpfn/token", ".cache/huggingface/token",
+        ".cache/huggingface/stored_tokens", ".huggingface/token", "hf_token.txt", "tabpfn_token",
+    }
+    examples = {
+        ".env.example", ".env.sample", ".env.production.example", "src/.env.template",
+        "credentials.json.example", "secrets.toml.sample", "private.key.template", ".netrc.example",
+        "token.example", "src/utils/credentials.py",
+    }
+    result = subprocess.run(
+        ["git", "-c", "core.excludesFile=", "check-ignore", "--no-index", "--", *private, *examples],
+        cwd=tmp_path, check=True, capture_output=True, text=True,
+    )
+    assert set(result.stdout.splitlines()) == private
+
+
+def test_local_model_cache_routing_leaves_native_login_alone(project, monkeypatch):
+    home, work = project
+    login = {"HF_HOME": str(home.parent / "native"), "HF_TOKEN_PATH": str(home.parent / "login")}
+    for key, value in login.items():
+        monkeypatch.setenv(key, value)
+    env = dev.environment()
+    assert all(env[key] == value for key, value in login.items())
+    assert Path(env["HF_HUB_CACHE"]).is_relative_to(work)
 
 
 @pytest.mark.parametrize("linked", [True, False])

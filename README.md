@@ -93,8 +93,8 @@ checkout and `PROJECT_RUN_DIR` for temporary work. Keep durable outputs outside
 scratch. The local launcher preserves the managed temporary paths. Inspect retained
 failure evidence before retiring it.
 
-Keep local secrets in ignored `.env` or `.env.*` files. Files ending in
-`.example`, `.sample` or `.template` remain reviewable and must use placeholders.
+Keep credentials outside the checkout, including ignored files. Use placeholders
+only in reviewable examples such as `.env.example` and `.env.production.template`.
 
 The `check` command runs tests and Ruff checks. Routine commands require a current
 lock. After an intentional dependency change, regenerate it with
@@ -106,6 +106,28 @@ The public notebooks show the reviewed figures inline alongside code and text re
 data, a verified [analysis snapshot](documentation/RESULTS.md), and the [notebook steps](notebooks/README.md).
 Running the notebooks locally saves inline figures directly in the same files under `notebooks/`.
 PDF exports stay under `output/figures/`. Model weights stay on the cluster.
+
+## Offline model access
+
+On VSC, check for existing approved weights first. The TabPFN-3 baselines look in
+`CREDITICL_TABPFN_DIR`, then `CreditICL/checkpoints/` on PROJECT, then the checkout's
+`checkpoints/`. PD uses `tabpfn-v3-classifier-v3_default.ckpt` and LGD uses
+`tabpfn-v3-regressor-v3_default.ckpt`. Keep the released TabICLv2 weights on PROJECT too.
+
+For a missing release, use an approved network-enabled VSC host and the provider's
+authorized download flow. Accept the applicable licence and use the approved cluster
+sign-in if required. Select the exact released files, verify their checksums against
+the approved release and stage only the verified weights. Keep login files out of
+staging and backups. Close the download session. From a clean VSC login with no
+exported credentials, finish preprocessing and submit the [offline evaluation](scripts/slurm/evaluate.slurm).
+Never put credentials in Slurm options, scripts, plans or login startup files.
+
+Windows access is separate. For an authorized local operation, allow public access
+or an existing provider sign-in. If a key is required, use Windows Credential Manager
+via `project-secret status NAME` and `project-secret run NAME -- "ABSOLUTE_EXE" "ABSOLUTE_SCRIPT"`
+with only the required name (`TABPFN_TOKEN` or `HF_TOKEN`). Review both programs first.
+The supplied key is for that process only. Keep native login paths unchanged and
+never pass keys to shells, agents, jobs or VSC. Keep delegated API access separate.
 
 ## Slurm runtime caches
 

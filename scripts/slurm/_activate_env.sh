@@ -16,6 +16,16 @@
 #  Set CONDA_ENV=<name> before sourcing to use a different env (default CreditICL).
 # =============================================================================
 
+# A login shell or an older direct submission can reintroduce model credentials.
+# Clear them before either runtime performs dependency checks. Leave logins alone.
+if [[ -n "${SLURM_JOB_ID:-}" ]]; then
+    for _name in TABPFN_TOKEN TABPFN_API_KEY HF_TOKEN HF_TOKEN_PATH HF_HUB_TOKEN \
+            HUGGING_FACE_HUB_TOKEN HUGGINGFACE_HUB_TOKEN HUGGINGFACEHUB_API_TOKEN; do
+        unset "$_name" "APPTAINERENV_$_name" "SINGULARITYENV_$_name"
+    done
+    unset _name
+fi
+
 CONDA_ENV="${CONDA_ENV:-CreditICL}"
 
 if [[ -n "${VSC_DATA:-}" && "${CREDITICL_LEGACY_RUNTIME:-0}" != 1 ]]; then

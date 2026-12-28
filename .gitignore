@@ -8,6 +8,37 @@
 !.env.*.sample
 !.env.*.template
 
+# Local authentication files, including accidental copies of native model logins.
+.netrc
+_netrc
+.pypirc
+.git-credentials
+.secrets
+.credentials
+credentials.json
+credentials.toml
+credentials.yaml
+credentials.yml
+secrets.json
+secrets.toml
+secrets.yaml
+secrets.yml
+*.key
+*.pem
+*.p12
+*.pfx
+# Native provider filenames can also appear under a custom cache root.
+token
+auth_token
+stored_tokens
+.hf_token
+.tabpfn_token
+hf_token
+tabpfn_token
+hf_token.txt
+tabpfn_token.txt
+*.token
+
 # ---------------------------------------------------------------------------
 # Data and weights — never committed.
 #

@@ -14,11 +14,13 @@ from src.validation import slurm_client
 def test_submission_probe_is_dry_and_rejects_plugin_errors(monkeypatch, failure):
     monkeypatch.setenv("CREDITICL_IN_CONTAINER", "1")
     monkeypatch.setenv("SLURM_JOB_ID", "123")
+    monkeypatch.setenv("HF_TOKEN", "fixture-only")
     calls = []
 
     def run(args, **kwargs):
         calls.append(args)
         assert kwargs["timeout"] == 90
+        assert "HF_TOKEN" not in kwargs["env"]
         failed = failure and args[0] == "sbatch"
         return SimpleNamespace(returncode=int(failed), stdout="OK", stderr="serializer" if failed else "")
 

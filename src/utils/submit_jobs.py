@@ -18,6 +18,34 @@ from pathlib import Path
 from src.utils.atomic import write_text
 from src.utils.paths import REPO_ROOT, outputs_dir
 
+# Match credential names even through APPTAINERENV_ and SINGULARITYENV_.
+_CREDENTIAL = re.compile(r"(?:^|_)(?:TOKEN(?:_PATH)?|API_KEY|SECRET|PASSWORD|ACCESS_KEY_ID|SECRET_ACCESS_KEY)$", re.I)
+
+
+def _check_exports(args: list[str]) -> None:
+    """Reject sensitive exports before previews, receipts or scheduler calls."""
+    for i, arg in enumerate(args):
+        flag, equal, value = arg.partition("=")
+        if flag == "--export-file":
+            raise ValueError("Opaque export files are not supported for offline jobs.")
+        if flag != "--export":
+            continue
+        if not equal:
+            value = args[i + 1] if i + 1 < len(args) else ""
+        if any(_CREDENTIAL.search(item.partition("=")[0].strip()) for item in value.split(",")):
+            raise ValueError("Credentials are not allowed in Slurm exports.")
+
+
+def scheduler_environment() -> dict[str, str]:
+    """Filter before sbatch captures ALL, without changing the caller's login."""
+    env = {k: v for k, v in os.environ.items() if not _CREDENTIAL.search(k)}
+    if "SBATCH_EXPORT_FILE" in env:
+        raise ValueError("Clear SBATCH_EXPORT_FILE before submitting offline jobs.")
+    for key in ("SBATCH_EXPORT", "SLURM_EXPORT_ENV"):
+        if key in env:
+            _check_exports(["--export", env[key]])
+    return env
+
 
 def manifests_dir() -> Path:
     return outputs_dir() / "manifests"
@@ -54,6 +82,7 @@ def load_plan(path: Path) -> list[list[str]]:
     for args in plan:
         if not isinstance(args, list) or not args or not all(isinstance(a, str) for a in args):
             raise ValueError("Each submission must be an argument list, not a shell command.")
+        _check_exports(args)
         # Keep cluster/account/QoS scope consistent with the capacity query; do not wait for jobs.
         if any(a in {"-M", "-A", "-q", "-a", "-W", "--wait", "--wrap", "--array"}
                or a.startswith(("-M", "-A", "-q", "--clusters", "--account", "--qos", "--wrap=", "--wait=")) for a in args):
@@ -68,7 +97,8 @@ def load_plan(path: Path) -> list[list[str]]:
 
 def queue_count(scope: list[str]) -> int:
     proc = subprocess.run(["squeue", *scope, "--me", "--noheader", "--array", "--format=%i"],
-                          cwd=REPO_ROOT, capture_output=True, text=True, check=True, timeout=30)
+                          cwd=REPO_ROOT, env=scheduler_environment(), capture_output=True, text=True,
+                          check=True, timeout=30)
     # Federated clients may print a CLUSTER banner even with --noheader.
     lines = [line.strip() for line in proc.stdout.splitlines()
              if line.strip() and not line.startswith("CLUSTER:")]
@@ -82,6 +112,9 @@ def submit(plan: list[list[str]], scope: list[str], limit: int, receipt: Path,
     """Fill site submission capacity; persist an uncertain state before contacting Slurm."""
     if limit < 1 or poll_seconds < 1:
         raise ValueError("Use a positive site submission ceiling and poll interval.")
+    for args in plan:
+        _check_exports([*scope, *args])
+    env = scheduler_environment()
     identity = {"plan": plan, "scope": scope, "cwd": str(REPO_ROOT.resolve())}
     receipt.parent.mkdir(parents=True, exist_ok=True)
     lock = receipt.with_suffix(".lock")
@@ -126,7 +159,7 @@ def submit(plan: list[list[str]], scope: list[str], limit: int, receipt: Path,
                 state["in_flight"] = {"index": index, "offset": state["offset"], "args": args}
                 write_text(receipt, json.dumps(state, indent=2))
                 proc = subprocess.run(["sbatch", "--parsable", *scope, *args],
-                                      cwd=REPO_ROOT, capture_output=True, text=True,
+                                      cwd=REPO_ROOT, env=env, capture_output=True, text=True,
                                       check=False, timeout=60)
                 if proc.returncode == 0 and re.fullmatch(r"\d+(?:;[\w.-]+)?", proc.stdout.strip()):
                     state["accepted"].append({"id": proc.stdout.strip(), **state["in_flight"]})

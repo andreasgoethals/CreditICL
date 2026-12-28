@@ -134,6 +134,30 @@ def test_evaluation_entry_points_register_our_own_baseline(entry: str):
     assert "register_crediticl(log)" in text, f"scripts/{entry} imports it but never calls it"
 
 
+def test_evaluation_keeps_credentials_out_of_batch_runtime():
+    import os
+    import shutil
+    import subprocess
+
+    job = (SLURM / "evaluate.slurm").read_text(encoding="utf-8")
+    exports = next(line for line in job.splitlines() if line.startswith("#SBATCH --export="))
+    names = set(exports.partition("=")[2].split(","))
+    assert {"CREDITICL_TABPFN_DIR", "VSC_DATA", "TASK"} <= names
+    assert not {"ALL", "TABPFN_TOKEN", "HF_TOKEN"} & names
+    assert "export TABPFN_TOKEN=" not in job
+    # Execute only the pre-activation guard, never a module load or runtime probe.
+    if not shutil.which("bash"):
+        pytest.skip("no bash on this machine")
+    setup = (SLURM / "_activate_env.sh").read_text(encoding="utf-8")
+    prefix, boundary, _ = setup.partition("\nCONDA_ENV=")
+    assert boundary
+    keys = ("TABPFN_TOKEN", "HF_TOKEN", "HF_TOKEN_PATH", "HUGGING_FACE_HUB_TOKEN",
+            "APPTAINERENV_HF_TOKEN", "SINGULARITYENV_TABPFN_TOKEN")
+    env = dict(os.environ, SLURM_JOB_ID="123", **dict.fromkeys(keys, "fixture-only"))
+    script = prefix + '\nfor key in "$@"; do [[ ! -v "$key" ]] || exit 1; done'
+    subprocess.run(["bash", "-ec", script, "bash", *keys], env=env, check=True, capture_output=True)
+
+
 def test_every_job_script_is_valid_bash():
     """`bash -n` parses without executing. Catches an unclosed quote or a broken `case`."""
     import shutil

@@ -7,13 +7,15 @@ import subprocess
 import time
 
 from src.utils.paths import REPO_ROOT
+from src.utils.submit_jobs import scheduler_environment
 
 
 def check() -> None:
     if os.environ.get("CREDITICL_IN_CONTAINER") != "1" or not os.environ.get("SLURM_JOB_ID"):
         raise RuntimeError("Run the Slurm client check inside an allocated PROJECT runtime")
+    env = scheduler_environment()
     balance = subprocess.run(["sam-balance", "-A", os.environ.get("SLURM_JOB_ACCOUNT", "lp_verbekelab")],
-                             capture_output=True, text=True, timeout=90)
+                             env=env, capture_output=True, text=True, timeout=90)
     if balance.returncode or not balance.stdout.strip():
         raise RuntimeError(f"Site credit client failed: {balance.stderr}")
     print(f"[PASS] site credit client: {balance.stdout}", flush=True)
@@ -24,7 +26,7 @@ def check() -> None:
                 str(REPO_ROOT / "scripts/slurm" / script)]
         transport_only = False
         while True:
-            result = subprocess.run(args, capture_output=True, text=True, timeout=90)
+            result = subprocess.run(args, env=env, capture_output=True, text=True, timeout=90)
             # Even --test-only applies site admission limits. A definite full
             # queue is transient and cannot validate resources; wait for a real
             # successful dry run. Generic QoS/resource errors still fail below.

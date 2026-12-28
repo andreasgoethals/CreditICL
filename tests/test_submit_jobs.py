@@ -1,6 +1,7 @@
 """Mock Slurm: fill site capacity without throttling running work; retain IDs and stop on ambiguity."""
 
 import json
+import os
 import subprocess
 
 import pytest
@@ -23,6 +24,54 @@ def scheduler(monkeypatch):
     monkeypatch.setattr(sj, "time", SimpleNamespace(sleep=sleeps.append))
     monkeypatch.setattr(sj, "queue_count", lambda scope: 0)
     return calls, sleeps
+
+
+def test_offline_jobs_filter_secrets_before_slurm_captures_environment(tmp_path, monkeypatch):
+    keys = ("TABPFN_TOKEN", "HF_TOKEN", "HF_TOKEN_PATH", "HUGGING_FACE_HUB_TOKEN",
+            "APPTAINERENV_HF_TOKEN", "SINGULARITYENV_TABPFN_TOKEN", "OPENAI_API_KEY")
+    for key in keys:
+        monkeypatch.setenv(key, "fixture-only")
+    monkeypatch.setenv("CREDITICL_TABPFN_DIR", "/approved/checkpoints")
+    calls = []
+
+    def run(args, *, env, **kwargs):
+        assert not set(keys).intersection(env)
+        assert env["CREDITICL_TABPFN_DIR"] == "/approved/checkpoints"
+        calls.append(args[0])
+        return subprocess.CompletedProcess(args, 0, "" if args[0] == "squeue" else "123;wice", "")
+
+    monkeypatch.setattr(sj.subprocess, "run", run)
+    receipt = tmp_path / "receipt.json"
+    sj.submit([["--export=ALL,TASK=pd", "evaluate.slurm"]], [], 1, receipt)
+    assert calls == ["squeue", "sbatch"]
+    assert all(os.environ[key] == "fixture-only" for key in keys)
+    assert "fixture-only" not in receipt.read_text()
+
+
+@pytest.mark.parametrize("options", [
+    ["--export=ALL,TABPFN_TOKEN=fixture-only"], ["--export", "HF_TOKEN"],
+    ["--export=APPTAINERENV_HF_TOKEN=fixture-only"], ["--export-file=opaque"],
+])
+def test_reject_credentials_before_preview_or_receipt(tmp_path, scheduler, options):
+    plan = [[*options, "evaluate.slurm"]]
+    path = tmp_path / "plan.json"
+    path.write_text(json.dumps(plan))
+    receipt = tmp_path / "receipt.json"
+    for action in (lambda: sj.load_plan(path), lambda: sj.submit(plan, [], 1, receipt)):
+        with pytest.raises(ValueError) as error:
+            action()
+        assert "fixture-only" not in str(error.value)
+    assert not scheduler[0] and not receipt.exists()
+
+
+@pytest.mark.parametrize("name", ["SBATCH_EXPORT", "SLURM_EXPORT_ENV", "SBATCH_EXPORT_FILE"])
+def test_block_inherited_export_overrides_before_submission(tmp_path, scheduler, monkeypatch, name):
+    monkeypatch.setenv(name, "ALL,HF_TOKEN=fixture-only")
+    receipt = tmp_path / "receipt.json"
+    with pytest.raises(ValueError) as error:
+        sj.submit([["evaluate.slurm"]], [], 1, receipt)
+    assert "fixture-only" not in str(error.value)
+    assert not scheduler[0] and not receipt.exists()
 
 
 def test_all_ready_jobs_submit_without_a_running_cap(tmp_path, scheduler):
